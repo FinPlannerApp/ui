@@ -1,4 +1,4 @@
-<div class="overflow-x-auto w-full">
+<div class="overflow-x-auto w-full min-w-0" [class.responsive-data-table]="mobileCards">
 <p-table [value]="data || []" [tableStyle]="{'min-width': '100%'}" [lazy]="lazy" (onLazyLoad)="onLazyLoad.emit($event)"
   [totalRecords]="totalRecords || 0" [rows]="rows" [paginator]="true" [showCurrentPageReport]="true"
   [rowsPerPageOptions]="[10, 25, 50]" [loading]="loading || false" responsiveLayout="scroll">
@@ -18,7 +18,7 @@
   <ng-template pTemplate="body" let-item>
     <tr>
       @for (col of columns; track col.field) {
-      <td>
+      <td [attr.data-label]="col.header">
         @if (col.isLink && col.linkPath) {
         <a [routerLink]="constructLink(col.linkPath, item)" class="text-[var(--primary-color)] hover:underline font-bold">
           {{ item[col.field] }}
@@ -31,12 +31,14 @@
         <span>{{ item[col.field] | date:'mediumDate' }}</span>
         } @else if (col.isCurrency) {
         <span>{{ item[col.field] | currency:'INR' }}</span>
+        } @else if (col.format) {
+        <span>{{ col.format(item[col.field]) }}</span>
         } @else {
         <span>{{ item[col.field] }}</span>
         }
       </td>
       }
-      <td>
+      <td class="data-table-actions">
         <ng-container [ngTemplateOutlet]="actionsTemplate" [ngTemplateOutletContext]="{ $implicit: item }">
         </ng-container>
       </td>

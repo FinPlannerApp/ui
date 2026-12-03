@@ -128,31 +128,66 @@
   }
 }
 
-/* Dialogs: centred card on large screens, bottom sheet on phones */
-@media (max-width: 639px) {
-  .p-dialog-mask {
-    align-items: flex-end !important;
-    padding: 0 !important;
+/* Keep sortable headers accessible when the rows are displayed as cards. */
+@media (max-width: 1023px) {
+  .responsive-data-table .p-datatable-table,
+  .responsive-data-table .p-datatable-thead {
+    display: block;
   }
 
-  .p-dialog {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    margin: 0 !important;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;
-    max-height: calc(100dvh - var(--safe-top) - 1rem) !important;
-    padding-bottom: var(--safe-bottom);
-    animation: sheet-in var(--dur-slow) var(--ease-out) both !important;
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translateY(100%);
+  .responsive-data-table .p-datatable-thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
   }
 
-  to {
-    transform: none;
+  .responsive-data-table .p-datatable-thead th {
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-md);
+  }
+
+  .responsive-data-table .p-datatable-thead th:last-child {
+    display: none;
+  }
+
+  .responsive-data-table .p-datatable-tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .responsive-data-table .p-datatable-tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .responsive-data-table .p-datatable-tbody td {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-data-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .responsive-data-table .p-datatable-tbody td:first-child,
+  .responsive-data-table td.data-table-actions {
+    grid-column: 1 / -1;
+  }
+
+  .responsive-data-table td.data-table-actions {
+    justify-self: end;
   }
 }
 
@@ -293,33 +328,115 @@ main>router-outlet+*>.page:first-child {
    Not the login layout: .auth-background centers a single card, which squeezed these pages into a narrow box.
    ============================================================ */
 .public-layout {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
-  min-height: 100vh; min-height: 100dvh; width: 100%; position: relative; overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  position: relative;
+  overflow-x: clip;
   background: linear-gradient(135deg, var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-gradient-3), var(--bg-gradient-4));
-  background-size: 400% 400%; animation: gradientBG 15s ease infinite;
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
 }
-.public-layout > main { flex: 1 1 auto; width: 100%; min-width: 0; }
-@media (prefers-reduced-motion: reduce) { .public-layout { animation: none; } }
+
+.public-layout>main {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-layout {
+    animation: none;
+  }
+}
 
 /* Legacy utility names (from an older design kit) still used in a few templates, such as the Feedback Hub and the blog,
    mapped once to the app's design tokens. Prefer Tailwind or the tokens in new code. */
-.text-color { color: var(--text-main); }
-.border-circle { border-radius: 9999px; }
-.border-round { border-radius: .5rem; }
-.surface-ground { background: var(--glass-bg); }
-.surface-50 { background: color-mix(in srgb, var(--text-main) 4%, transparent); }
-.surface-card { background: var(--glass-bg-solid); }
-.surface-border, .border-300 { border-color: var(--glass-border); }
-.line-height-1 { line-height: 1; } .line-height-2 { line-height: 1.25; } .line-height-3 { line-height: 1.5; } .line-height-4 { line-height: 2; }
-.align-items-baseline { align-items: baseline; }
-.justify-content-start { justify-content: flex-start; }
-.bg-primary { background: var(--primary-color, #10b981); }
-.text-primary { color: var(--primary-color, #10b981); }
-.bg-primary-100 { background: color-mix(in srgb, var(--primary-color, #10b981) 15%, transparent); }
-.border-primary-300 { border-color: color-mix(in srgb, var(--primary-color, #10b981) 45%, transparent); }
+.text-color {
+  color: var(--text-main);
+}
+
+.border-circle {
+  border-radius: 9999px;
+}
+
+.border-round {
+  border-radius: .5rem;
+}
+
+.surface-ground {
+  background: var(--glass-bg);
+}
+
+.surface-50 {
+  background: color-mix(in srgb, var(--text-main) 4%, transparent);
+}
+
+.surface-card {
+  background: var(--glass-bg-solid);
+}
+
+.surface-border,
+.border-300 {
+  border-color: var(--glass-border);
+}
+
+.line-height-1 {
+  line-height: 1;
+}
+
+.line-height-2 {
+  line-height: 1.25;
+}
+
+.line-height-3 {
+  line-height: 1.5;
+}
+
+.line-height-4 {
+  line-height: 2;
+}
+
+.align-items-baseline {
+  align-items: baseline;
+}
+
+.justify-content-start {
+  justify-content: flex-start;
+}
+
+.bg-primary {
+  background: var(--primary-color, #10b981);
+}
+
+.text-primary {
+  color: var(--primary-color, #10b981);
+}
+
+.bg-primary-100 {
+  background: color-mix(in srgb, var(--primary-color, #10b981) 15%, transparent);
+}
+
+.border-primary-300 {
+  border-color: color-mix(in srgb, var(--primary-color, #10b981) 45%, transparent);
+}
 
 /* Top toasts open below the sticky header, never on top of its buttons (bottom toasts are left alone) */
-.p-toast.p-toast-top-right, .p-toast.p-toast-top-left, .p-toast.p-toast-top-center { top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important; }
+.p-toast.p-toast-top-right,
+.p-toast.p-toast-top-left,
+.p-toast.p-toast-top-center {
+  top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important;
+}
+
 @media (max-width: 639px) {
-  .p-toast.p-toast-top-right, .p-toast.p-toast-top-left, .p-toast.p-toast-top-center { top: calc(4rem + env(safe-area-inset-top, 0px)) !important; }
+
+  .p-toast.p-toast-top-right,
+  .p-toast.p-toast-top-left,
+  .p-toast.p-toast-top-center {
+    top: calc(4rem + env(safe-area-inset-top, 0px)) !important;
+  }
 }

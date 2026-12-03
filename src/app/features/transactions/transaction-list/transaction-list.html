@@ -61,6 +61,9 @@
       </div>
 
       <div class="col-span-12 sm:col-span-6 lg:col-span-3">
+        @if (currentAccount()?.creditCardDetails) {
+          <app-credit-utilization [account]="currentAccount()!" />
+        } @else {
         <app-stat-card
           [label]="currentAccount()?.isLiability ? 'Card Balance' : 'Closing Balance'"
           [value]="(Math.abs(summary()?.currentBalance || 0) | currency:'INR':'symbol':'1.2-2')!"
@@ -68,6 +71,7 @@
           icon="pi pi-wallet"
           [variant]="currentAccount()?.isLiability && (summary()?.currentBalance || 0) !== 0 ? 'danger' : 'info'">
         </app-stat-card>
+        }
       </div>
 
       <div class="col-span-12 sm:col-span-6 lg:col-span-3">
@@ -157,14 +161,6 @@
               }
             </div>
           </div>
-
-          <!-- Credit Limit -->
-          @if (details.creditLimit) {
-            <div>
-              <span class="text-[var(--text-muted)] font-semibold block mb-0.5">Credit Limit</span>
-              <span class="font-bold text-white text-sm sm:text-base">{{ details.creditLimit | currency:'INR':'symbol':'1.0-0' }}</span>
-            </div>
-          }
 
           <!-- Due Date -->
           <div>

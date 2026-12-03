@@ -64,6 +64,7 @@ export class ResourcePage<T extends { id: number }> implements OnInit, OnDestroy
 
   ref: DynamicDialogRef | null = null;
   ready = false;
+  mobileCards = false;
   lastLazyLoadEvent: any;
 
   async ngOnInit(): Promise<void> {
@@ -72,6 +73,7 @@ export class ResourcePage<T extends { id: number }> implements OnInit, OnDestroy
 
     this.title = routeData['title'];
     this.columns = routeData['columns'];
+    this.mobileCards = routeData['mobileCards'] ?? false;
     this.backLinkPath = routeData['backLinkPath'];
     this.backLinkLabel = routeData['backLinkLabel'];
 
@@ -164,9 +166,10 @@ export class ResourcePage<T extends { id: number }> implements OnInit, OnDestroy
     const isEditMode = !!itemToEdit;
     this.ref = this.dialogService.open(this.formComponent, {
       header: `${isEditMode ? 'Edit' : 'New'} ${this.singularTitle}`,
-      width: '450px',
+      width: this.mobileCards ? '38rem' : '450px',
       modal: true,
       closable: true,
+      focusOnShow: !this.mobileCards,
       closeOnEscape: true,
       dismissableMask: false,
       data: {
@@ -179,7 +182,7 @@ export class ResourcePage<T extends { id: number }> implements OnInit, OnDestroy
       const result = await firstValueFrom(this.ref.onClose);
       if (result === true) {
         // Reload list as the form has modified the data
-        this.crudService.search(this.endpoint, { pageNumber: 1, pageSize: 10 });
+        this.onLazyLoad(this.lastLazyLoadEvent ?? { first: 0, rows: 10 });
       }
     }
   }

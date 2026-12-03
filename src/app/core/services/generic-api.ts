@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface ErrorDetail {
@@ -58,6 +58,19 @@ export class GenericApi {
 
   search<T>(endpoint: string, queryParams: any): Observable<ApiResult<PaginatedResult<T>>> {
     return this.http.post<ApiResult<PaginatedResult<T>>>(this.buildUrl(endpoint, 'search'), queryParams);
+  }
+
+  async searchAll<T>(endpoint: string, sortBy: string): Promise<T[]> {
+    const pageSize = 100;
+    const items: T[] = [];
+    for (let pageNumber = 1; ; pageNumber++) {
+      const result = await firstValueFrom(this.search<T>(endpoint, { pageNumber, pageSize, sortBy, sortOrder: 'asc' }));
+      if (!result.isSuccess || !Array.isArray(result.value?.data)) {
+        throw new Error(result.error?.description || 'Could not load records.');
+      }
+      items.push(...result.value.data);
+      if (!result.value.data.length || items.length >= result.value.totalRecords) return items;
+    }
   }
 
   upsert<T>(endpoint: string, data: any): Observable<ApiResult<T>> {

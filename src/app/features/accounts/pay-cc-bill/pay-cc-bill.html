@@ -19,7 +19,7 @@
         <div class="flex flex-col items-start sm:items-end">
           <span class="text-[10px] text-[var(--text-muted)] font-medium">Outstanding Bill</span>
           <span class="text-base sm:text-lg font-black text-rose-400">
-            {{ outstandingBalance | currency:'INR':'symbol':'1.2-2' }}
+            {{ outstandingBalance() | currency:'INR':'symbol':'1.2-2' }}
           </span>
         </div>
         <div class="h-7 w-[1px] bg-white/10 hidden sm:block"></div>
@@ -69,10 +69,17 @@
   @if (!result()) {
    <!-- Single scroll region; the footer below it stays pinned. -->
    <div class="flex flex-col gap-3 overflow-y-auto min-h-0 flex-1 pr-1 -mr-1">
-    @if (outstandingBills().length > 0) {
+    @if (loadingStatements()) {
+      <p class="m-0 text-sm text-muted">Loading outstanding statements…</p>
+    } @else if (statementsFailed()) {
+      <div class="cluster" role="alert">
+        <span class="text-sm">Could not load outstanding statements.</span>
+        <p-button label="Retry" size="small" [text]="true" (onClick)="loadOutstandingBills()" />
+      </div>
+    } @else if (outstandingBills().length > 0) {
       <div class="flex flex-col gap-1.5">
         <label class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Pay which statement?</label>
-        <p-select [options]="outstandingBills()" [ngModel]="selectedBillId()" (ngModelChange)="selectedBillId.set($event)"
+        <p-select [options]="outstandingBills()" [ngModel]="selectedBillId()" (ngModelChange)="selectBill($event)"
           optionLabel="label" optionValue="id" appendTo="body" styleClass="w-full"></p-select>
         <span class="text-[0.7rem] text-[var(--text-muted)]">The payment is recorded against this statement, so older bills are cleared first.</span>
       </div>
@@ -157,6 +164,7 @@
                 (ngModelChange)="updateRow($index, { payingAccountId: $event })"
                 optionLabel="name"
                 optionValue="id"
+                [filter]="true" filterBy="name,accountCategoryName" filterPlaceholder="Search accounts"
                 appendTo="body"
                 styleClass="w-full"
                 class="w-full h-10"
@@ -165,7 +173,7 @@
                   @if (selected) {
                     <div class="flex items-center justify-between w-full pr-2">
                       <span class="font-bold text-white text-xs truncate">{{ selected.name }}</span>
-                      <span class="text-[11px] font-bold text-emerald-400 ml-1.5 shrink-0">{{ selected.balance | currency:'INR' }}</span>
+                      <span class="text-[11px] font-medium text-muted ml-1.5 shrink-0">{{ fundingBalances()[$index]?.available | currency:'INR' }}</span>
                     </div>
                   }
                 </ng-template>
@@ -179,6 +187,13 @@
                   </div>
                 </ng-template>
               </p-select>
+              @if (fundingBalances()[$index]; as funds) {
+                @if (funds.insufficient) {
+                  <span role="alert" class="text-xs text-[var(--negative)]">Insufficient funds. Short by {{ -funds.after | currency:'INR' }}.</span>
+                } @else {
+                  <span class="text-xs text-muted">Balance after this payment {{ funds.after | currency:'INR' }}</span>
+                }
+              }
             </div>
           </div>
 
@@ -188,7 +203,7 @@
               <div class="flex items-center justify-between text-[11px]">
                 <span class="font-bold text-cyan-300 flex items-center gap-1">
                   <i class="pi pi-sparkles text-amber-300 text-[10px]"></i>
-                  Suggestions for {{ (row.amount || remainingBalance() || outstandingBalance) | currency:'INR' }}
+                  Suggestions for {{ (row.amount || remainingBalance() || outstandingBalance()) | currency:'INR' }}
                 </span>
                 <button type="button" (click)="updateRow($index, { showSuggestions: false })"
                         class="text-[10px] text-[var(--text-muted)] hover:text-white bg-transparent border-none cursor-pointer">
@@ -236,7 +251,7 @@
                 [ngModel]="row.paymentAppName"
                 (ngModelChange)="setPaymentApp($index, $event)"
                 (completeMethod)="filterPaymentApps($event)"
-                [dropdown]="false"
+                [dropdown]="true" dropdownMode="current" [minQueryLength]="0"
                 placeholder="e.g. GPay, CRED"
                 appendTo="body"
                 class="w-full block"
@@ -322,7 +337,8 @@
                     <label class="text-[10px] font-bold text-purple-300 uppercase tracking-wider">Deposit cashback to</label>
                     <p-select [options]="eligibleAccounts()" [ngModel]="row.cashbackAccountId"
                               (ngModelChange)="updateRow($index, { cashbackAccountId: $event })"
-                              optionLabel="name" optionValue="id" appendTo="body" styleClass="w-full" class="w-full h-10 text-sm"
+                              optionLabel="name" optionValue="id" [filter]="true" filterBy="name,accountCategoryName"
+                              filterPlaceholder="Search accounts" appendTo="body" styleClass="w-full" class="w-full h-10 text-sm"
                               placeholder="Select destination account">
                     </p-select>
                   </div>
@@ -377,7 +393,7 @@
         }
         @if (exceedsOutstanding()) {
           <span class="text-[11px] text-rose-400 font-semibold">
-            Batch exceeds total bill of {{ outstandingBalance | currency:'INR' }}
+            Batch exceeds total bill of {{ outstandingBalance() | currency:'INR' }}
           </span>
         } @else if (remainingBalance() > 0) {
           <span class="text-[11px] text-amber-300 font-medium">
@@ -394,7 +410,7 @@
         <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="ref.close(false)"
                   styleClass="rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-semibold"></p-button>
         <p-button label="Submit Batch Payment" icon="pi pi-check" (onClick)="pay()" [loading]="isSubmitting()"
-                  [disabled]="exceedsOutstanding() || totalEntered() <= 0"
+                  [disabled]="isSubmitting() || loadingStatements() || statementsFailed() || exceedsOutstanding() || insufficientFunds() || totalEntered() <= 0"
                   styleClass="rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-lg"></p-button>
       </div>
     </div>
@@ -435,6 +451,8 @@
         <div class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5">
           <i class="pi pi-check"></i> Credit Card Bill Marked Completely Settled!
         </div>
+      } @else {
+        <p class="m-0 text-main">Remaining balance {{ result()!.remainingBalance | currency:'INR' }}</p>
       }
 
       <div class="flex justify-center w-full mt-1">

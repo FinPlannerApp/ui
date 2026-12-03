@@ -69,9 +69,11 @@ export class PayCcBill implements OnInit {
 
   accountId: number = this.config.data?.accountId;
   accountName: string = this.config.data?.accountName ?? '';
-  outstandingBalance: number = this.config.data?.outstandingBalance ?? 0;
+  private initialOutstandingBalance: number = this.config.data?.outstandingBalance ?? 0;
 
   isSubmitting = signal(false);
+  loadingStatements = signal(true);
+  statementsFailed = signal(false);
   errorMessage = signal<string | null>(null);
   result = signal<CreditCardPaymentBatchResult | null>(null);
   knownPaymentApps = signal<string[]>([]);
@@ -83,12 +85,17 @@ export class PayCcBill implements OnInit {
   /** Unpaid statements, oldest first. The payment is recorded against the one chosen here. */
   outstandingBills = signal<{ id: number; label: string; remaining: number }[]>([]);
   selectedBillId = signal<number | null>(null);
+  outstandingBalance = computed(() =>
+    this.outstandingBills().find(b => b.id === this.selectedBillId())?.remaining ?? this.initialOutstandingBalance
+  );
 
-  private async loadOutstandingBills(): Promise<void> {
+  async loadOutstandingBills(): Promise<void> {
+    this.loadingStatements.set(true);
+    this.statementsFailed.set(false);
     try {
       const res = await firstValueFrom(this.api.get<{ id: number; statementDate: string; remainingAmount: number; dueDate: string | null }[]>(
         `Accounts/${this.accountId}/outstanding-bills`));
-      if (!res.isSuccess) return;
+      if (!res.isSuccess || !Array.isArray(res.value)) throw new Error('Could not load statements.');
       const bills = (res.value ?? []).map(b => ({
         id: b.id,
         remaining: b.remainingAmount,
@@ -96,15 +103,36 @@ export class PayCcBill implements OnInit {
           + (b.dueDate ? ` · due ${new Date(b.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : '')
       }));
       this.outstandingBills.set(bills);
-      this.selectedBillId.set(bills[0]?.id ?? null);
+      this.selectBill(bills[0]?.id ?? null);
     } catch {
-      // Not critical: without the list the server picks the statement itself.
+      this.statementsFailed.set(true);
+    } finally {
+      this.loadingStatements.set(false);
     }
   }
 
+  selectBill(id: number | null): void {
+    const wasFullPayment = this.rows().length === 1 && this.rows()[0].amount === r2(this.outstandingBalance());
+    this.selectedBillId.set(id);
+    if (wasFullPayment) this.updateRow(0, { amount: r2(this.outstandingBalance()) });
+  }
+
   eligibleAccounts = computed(() =>
-    this.accountState.accounts().filter(a => a.accountType !== AccountType.CreditCard)
+    this.accountState.accounts().filter(a => a.accountType !== AccountType.CreditCard && a.accountType !== AccountType.Loan && !a.isLiability)
   );
+
+  fundingBalances = computed(() => {
+    const remaining = new Map(this.eligibleAccounts().map(a => [a.id, a.balance]));
+    return this.rows().map(row => {
+      if (row.payingAccountId == null) return null;
+      const available = remaining.get(row.payingAccountId);
+      if (available === undefined) return null;
+      const after = r2(available - Math.max(0, this.bankAmount(row)));
+      remaining.set(row.payingAccountId, after);
+      return { available, after, insufficient: after < 0 };
+    });
+  });
+  insufficientFunds = computed(() => this.fundingBalances().some(balance => balance?.insufficient));
 
   totalEntered = computed(() =>
     r2(this.rows().reduce((sum, r) => sum + (r.amount ?? 0), 0))
@@ -140,28 +168,31 @@ export class PayCcBill implements OnInit {
     return r2(Math.min(this.walletLeft(index), this.rows()[index]?.amount ?? 0));
   }
 
-  exceedsOutstanding = computed(() => this.totalEntered() > r2(this.outstandingBalance + 0.01));
+  exceedsOutstanding = computed(() => this.totalEntered() > r2(this.outstandingBalance() + 0.01));
+
+  statementCredit = computed(() => r2(this.rows().reduce((sum, row) =>
+    sum + (row.cashbackType === 2 ? row.cashbackAmount ?? 0 : 0), 0)));
 
   remainingBalance = computed(() =>
-    Math.max(0, r2(this.outstandingBalance - this.totalEntered()))
+    Math.max(0, r2(this.outstandingBalance() - this.totalEntered() - this.statementCredit()))
   );
 
   coveragePercent = computed(() => {
-    if (!this.outstandingBalance || this.outstandingBalance <= 0) return 0;
-    const pct = Math.round((this.totalEntered() / this.outstandingBalance) * 100);
+    if (this.outstandingBalance() <= 0) return 0;
+    const pct = Math.round(((this.totalEntered() + this.statementCredit()) / this.outstandingBalance()) * 100);
     return Math.min(pct, 100);
   });
 
   async ngOnInit(): Promise<void> {
-    void this.loadOutstandingBills();
     try {
       // Independent requests — run together instead of one after another.
       const [, appsRes, walletsRes] = await Promise.all([
         this.accountState.loadAccounts(),
         firstValueFrom(this.api.get<string[]>('Accounts/payment-app-names')),
         firstValueFrom(
-          this.api.get<{ paymentAppName: string; currentBalance: number }[]>('Accounts/payment-app-wallets')
-        )
+          this.api.get<{ paymentAppName: string; currentBalance: number }[]>('Accounts/payment-app-wallets?includeRecent=false')
+        ),
+        this.loadOutstandingBills()
       ]);
 
       if (appsRes.isSuccess) this.knownPaymentApps.set(appsRes.value ?? []);
@@ -179,8 +210,8 @@ export class PayCcBill implements OnInit {
     }
 
     // Default first row amount to full outstanding balance for convenience
-    if (this.outstandingBalance > 0) {
-      this.updateRow(0, { amount: r2(this.outstandingBalance) });
+    if (this.rows()[0].amount == null && this.outstandingBalance() > 0) {
+      this.updateRow(0, { amount: r2(this.outstandingBalance()) });
     }
   }
 
@@ -246,8 +277,8 @@ export class PayCcBill implements OnInit {
 
   async loadSuggestionsFor(index: number): Promise<void> {
     const row = this.rows()[index];
-    const targetAmount = row.amount && row.amount > 0 ? row.amount : (this.outstandingBalance - (this.totalEntered() - (row.amount ?? 0)));
-    const amountToFetch = targetAmount > 0 ? targetAmount : (this.outstandingBalance || 1000);
+    const targetAmount = row.amount && row.amount > 0 ? row.amount : (this.outstandingBalance() - (this.totalEntered() - (row.amount ?? 0)));
+    const amountToFetch = targetAmount > 0 ? targetAmount : (this.outstandingBalance() || 1000);
 
     // Toggle off if already showing
     if (row.showSuggestions) {
@@ -281,7 +312,7 @@ export class PayCcBill implements OnInit {
 
   fillFullAmount(index: number): void {
     const currentEnteredOther = this.rows().reduce((sum, r, i) => i === index ? sum : sum + (r.amount ?? 0), 0);
-    const fillAmount = Math.max(0, r2(this.outstandingBalance - currentEnteredOther));
+    const fillAmount = Math.max(0, r2(this.outstandingBalance() - currentEnteredOther - this.statementCredit()));
     this.updateRow(index, { amount: fillAmount });
   }
 
@@ -298,6 +329,7 @@ export class PayCcBill implements OnInit {
   }
 
   async pay(): Promise<void> {
+    if (this.isSubmitting() || this.result() || this.loadingStatements() || this.statementsFailed()) return;
     const rows = this.rows();
 
     for (const row of rows) {
@@ -336,7 +368,7 @@ export class PayCcBill implements OnInit {
 
     if (this.exceedsOutstanding()) {
       this.notificationService.showError(
-        `These payments total ₹${this.totalEntered().toFixed(2)}, more than the ₹${this.outstandingBalance.toFixed(2)} owed.`
+        `These payments total ₹${this.totalEntered().toFixed(2)}, more than the ₹${this.outstandingBalance().toFixed(2)} owed.`
       );
       return;
     }

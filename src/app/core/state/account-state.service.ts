@@ -33,13 +33,7 @@ export class AccountState {
         if (!force && this._accounts().length > 0) return;
         this._isLoading.set(true);
         try {
-            const result = await firstValueFrom(this.api.search<Account>(this.endpoint, { pageNumber: 1, pageSize: 999 }));
-
-            if (result?.value?.data && Array.isArray(result.value.data)) {
-                this._accounts.set(result.value.data);
-            } else {
-                this._accounts.set([]);
-            }
+            this._accounts.set(await this.api.searchAll<Account>(this.endpoint, 'name'));
 
         } catch (err) {
             // Keep existing accounts state on error

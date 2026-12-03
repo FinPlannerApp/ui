@@ -1,4 +1,3 @@
-<p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
 @if (!onlineStatus.isOnline()) {
@@ -984,7 +983,7 @@
 </p-dialog>
 
 <!-- Itemised bill -->
-<p-dialog [(visible)]="showItemize" header="Itemise bill" [modal]="true" [style]="{ width: '34rem' }" [breakpoints]="{ '640px': '96vw' }">
+<p-dialog [(visible)]="showItemize" header="Itemise bill" [modal]="true" [focusOnShow]="false" [style]="{ width: '34rem' }">
   <div class="flex flex-col gap-3">
     <p class="m-0 text-xs text-[var(--text-muted)]">
       Add each item and tick who shared it. Tax and tip are split by what each person ordered.
@@ -992,12 +991,12 @@
 
     @for (item of billItems(); track $index; let i = $index) {
       <div class="p-3 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)] flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <input type="text" pInputText class="flex-1 min-w-0" placeholder="Item (e.g. Pizza)" [attr.aria-label]="'Item ' + (i + 1) + ' name'"
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,30%)_auto] items-center gap-2">
+          <input type="text" pInputText class="w-full min-w-0" placeholder="Item name" [attr.aria-label]="'Item ' + (i + 1) + ' name'"
             [ngModel]="item.name" (ngModelChange)="updateBillItem(i, { name: $event })" />
           <p-inputnumber [ngModel]="item.price" (ngModelChange)="updateBillItem(i, { price: $event })"
             mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" placeholder="Price"
-            inputStyleClass="w-24" [attr.aria-label]="'Item ' + (i + 1) + ' price'"></p-inputnumber>
+            [ariaLabel]="'Item ' + (i + 1) + ' price'"></p-inputnumber>
           <button (click)="removeBillItem(i)" type="button" aria-label="Remove item"
             class="text-[var(--text-muted)] hover:text-red-500 bg-transparent border-none cursor-pointer p-1.5">
             <i class="pi pi-trash text-xs"></i>
@@ -1023,29 +1022,29 @@
       <i class="pi pi-plus text-[0.7rem]"></i> Add item
     </button>
 
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid-auto" style="--min: 10rem">
       <div class="flex flex-col gap-1">
-        <label class="text-xs text-[var(--text-muted)] font-medium">Tax</label>
-        <div class="flex gap-2">
+        <label for="itemised-bill-tax" class="text-xs text-muted font-medium">Tax</label>
+        <div class="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-1.5">
           <p-inputnumber [ngModel]="billTaxValue()" (ngModelChange)="billTaxValue.set($event)" mode="decimal"
-            [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" inputStyleClass="w-full" class="flex-1 min-w-0"></p-inputnumber>
+            [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" inputId="itemised-bill-tax"></p-inputnumber>
           <p-select [options]="extraModeOptions" [ngModel]="billTaxMode()" (ngModelChange)="billTaxMode.set($event)"
-            optionLabel="label" optionValue="value" appendTo="body"></p-select>
+            optionLabel="label" optionValue="value" ariaLabel="Tax unit" appendTo="body"></p-select>
         </div>
       </div>
       <div class="flex flex-col gap-1">
-        <label class="text-xs text-[var(--text-muted)] font-medium">Tip</label>
-        <div class="flex gap-2">
+        <label for="itemised-bill-tip" class="text-xs text-muted font-medium">Tip</label>
+        <div class="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-1.5">
           <p-inputnumber [ngModel]="billTipValue()" (ngModelChange)="billTipValue.set($event)" mode="decimal"
-            [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" inputStyleClass="w-full" class="flex-1 min-w-0"></p-inputnumber>
+            [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" inputId="itemised-bill-tip"></p-inputnumber>
           <p-select [options]="extraModeOptions" [ngModel]="billTipMode()" (ngModelChange)="billTipMode.set($event)"
-            optionLabel="label" optionValue="value" appendTo="body"></p-select>
+            optionLabel="label" optionValue="value" ariaLabel="Tip unit" appendTo="body"></p-select>
         </div>
       </div>
     </div>
 
     <div class="p-3 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)] flex flex-col gap-1.5 text-xs">
-      <div class="flex justify-between text-[var(--text-muted)]">
+      <div class="cluster-between text-muted">
         <span>Items {{ billResult().subtotal | currency:currencyCode() }} · Tax {{ billResult().tax | currency:currencyCode() }} · Tip {{ billResult().tip | currency:currencyCode() }}</span>
         <strong class="text-[var(--text-primary)]">Total {{ billResult().total | currency:currencyCode() }}</strong>
       </div>
@@ -1057,7 +1056,7 @@
       }
     </div>
 
-    <div class="flex justify-end gap-2">
+    <div class="cluster justify-end">
       <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showItemize.set(false)"></p-button>
       <p-button label="Use this split" icon="pi pi-check" (onClick)="applyItemize()"></p-button>
     </div>

@@ -8,12 +8,14 @@ import { AccountState } from '../../../core/state/account-state.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AccountForm } from '../account-form/account-form';
 import { AdjustBalance } from '../adjust-balance/adjust-balance';
+import { CreditUtilization } from '../credit-utilization';
+import { AccountType } from '../../../core/models/account-type.model';
 
 /** Everything about ONE account that you change rarely: its terms, balance corrections and deletion. */
 @Component({
   selector: 'app-account-detail-settings',
   standalone: true,
-  imports: [CurrencyPipe, FormsModule, RouterLink, AccountForm, ...sharedPrimeModules],
+  imports: [CurrencyPipe, FormsModule, RouterLink, AccountForm, CreditUtilization, ...sharedPrimeModules],
   providers: [DialogService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,12 +39,17 @@ import { AdjustBalance } from '../adjust-balance/adjust-balance';
         <header class="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 class="text-2xl font-extrabold m-0">{{ a.name }} · Settings</h1>
-            <p class="text-xs m-0 mt-1" style="color:var(--text-dim)">{{ a.accountCategoryName }} · balance {{ a.balance | currency:'INR':'symbol':'1.2-2' }}</p>
+            <p class="text-xs m-0 mt-1 text-muted">{{ a.accountCategoryName }}
+              @if (a.accountType !== creditCardType) { · balance {{ a.balance | currency:'INR' }} }
+            </p>
           </div>
           <a [routerLink]="['/app/accounts', a.id, 'transactions']" class="p-button p-button-text p-button-sm no-underline">
             <i class="pi pi-list mr-2"></i>View transactions
           </a>
         </header>
+        @if (a.accountType === creditCardType) {
+          <app-credit-utilization [account]="a" />
+        }
 
         <section class="glass-card p-4 sm:p-5 rounded-2xl" aria-labelledby="det">
           <h2 id="det" class="text-base font-extrabold m-0 mb-1">Details &amp; terms</h2>
@@ -76,6 +83,7 @@ import { AdjustBalance } from '../adjust-balance/adjust-balance';
   `
 })
 export class AccountDetailSettings implements OnInit {
+  readonly creditCardType = AccountType.CreditCard;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private state = inject(AccountState);
@@ -112,7 +120,7 @@ export class AccountDetailSettings implements OnInit {
       header: 'Adjust balance', width: '28rem', modal: true,
       data: { accountId: a.id, accountName: a.name, currentBalance: a.balance }
     });
-    ref?.onClose.subscribe(async (changed: boolean) => { if (changed) await this.state.loadAccounts(); });
+    ref?.onClose.subscribe(async (changed: boolean) => { if (changed) await this.state.refresh(); });
   }
 
   async remove(): Promise<void> {

@@ -13,6 +13,7 @@ export interface ColumnDefinition {
   isLink?: boolean; // To make the cell a link
   linkPath?: string; // e.g., 'accounts' or 'transactions'
   sortable?: boolean; // Whether the column can be sorted
+  format?: (value: any) => string;
 }
 
 @Component({
@@ -29,6 +30,7 @@ export class DataTable {
   @Input() lazy: boolean = false;
   @Input() totalRecords: number | null = 0;
   @Input() rows: number = 10;
+  @Input() mobileCards = false;
   @Output() onLazyLoad = new EventEmitter<any>();
   @ContentChild('actions') actionsTemplate!: TemplateRef<any>;
 

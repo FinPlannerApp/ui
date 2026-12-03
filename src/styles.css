@@ -837,16 +837,16 @@ body {
 
 /* --- Dialog Overhaul (Mobile, Tablet, Laptop & Desktop + Capacitor Android) --- */
 .p-dialog-mask {
+  --dialog-gutter: 1rem;
+  --dialog-top: max(var(--dialog-gutter), var(--safe-top));
+  --dialog-bottom: max(var(--dialog-gutter), var(--safe-bottom));
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   background-color: rgba(0, 0, 0, 0.55) !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 1rem !important;
-  padding-top: max(1rem, env(safe-area-inset-top, 0px)) !important;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
-  padding-left: max(1rem, env(safe-area-inset-left, 0px)) !important;
-  padding-right: max(1rem, env(safe-area-inset-right, 0px)) !important;
+  padding: var(--dialog-top) max(var(--dialog-gutter), var(--safe-right))
+    var(--dialog-bottom) max(var(--dialog-gutter), var(--safe-left)) !important;
 }
 
 .p-dialog-mask[style*="display: none"] {
@@ -861,9 +861,10 @@ body {
   display: flex !important;
   flex-direction: column !important;
   margin: auto !important;
-  max-width: 92vw !important;
-  max-height: calc(100vh - 4rem) !important;
-  max-height: calc(100dvh - 4rem) !important;
+  min-width: 0;
+  max-width: 100% !important;
+  max-height: calc(100vh - var(--dialog-top) - var(--dialog-bottom)) !important;
+  max-height: calc(100dvh - var(--dialog-top) - var(--dialog-bottom)) !important;
 
   & .p-dialog-header,
   & .p-dialog-content,
@@ -881,9 +882,9 @@ body {
 
   & .p-dialog-content {
     flex: 1 1 auto !important;
+    min-height: 0;
     overflow-y: auto !important;
-    max-height: calc(100vh - 12rem) !important;
-    max-height: calc(100dvh - 12rem) !important;
+    overscroll-behavior-y: contain;
     padding: 1.25rem 1.5rem !important;
     -webkit-overflow-scrolling: touch;
   }
@@ -898,16 +899,10 @@ body {
 /* Tablet Device Tuning (640px - 1023px) */
 @media (min-width: 640px) and (max-width: 1023px) {
   .p-dialog {
-    width: 90vw !important;
-    max-width: 38rem !important;
-    max-height: calc(100vh - 3rem) !important;
-    max-height: calc(100dvh - 3rem) !important;
-    margin: auto !important;
+    max-width: min(100%, 38rem) !important;
   }
 
   .p-dialog .p-dialog-content {
-    max-height: calc(100vh - 10.5rem) !important;
-    max-height: calc(100dvh - 10.5rem) !important;
     padding: 1.15rem !important;
   }
 
@@ -919,17 +914,11 @@ body {
 /* Mobile & Android Capacitor Tuning (< 640px) */
 @media (max-width: 639px) {
   .p-dialog-mask {
-    padding: 0.5rem !important;
-    align-items: center !important;
-    justify-content: center !important;
+    --dialog-gutter: 0.5rem;
   }
 
   .p-dialog {
-    width: calc(100vw - 1rem) !important;
-    max-width: calc(100vw - 1rem) !important;
-    margin: auto !important;
-    max-height: calc(100vh - 1.5rem) !important;
-    max-height: calc(100dvh - 1.5rem) !important;
+    width: 100% !important;
     border-radius: 16px !important;
   }
 
@@ -938,8 +927,6 @@ body {
   }
 
   .p-dialog .p-dialog-content {
-    max-height: calc(100vh - 8rem) !important;
-    max-height: calc(100dvh - 8rem) !important;
     padding: 0.85rem 1rem !important;
   }
 
@@ -2837,16 +2824,6 @@ button:not(:disabled):active,
   .p-datatable-table td {
     white-space: nowrap;
   }
-}
-
-.p-dialog-mask {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.p-dialog {
-  max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
 }
 
 /* never let a page exceed the screen width, and let page roots use all of it */

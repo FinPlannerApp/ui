@@ -29,11 +29,12 @@ import { AccountType } from '../../../core/models/account-type.model';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
 import { ACCOUNTS_TABS } from '../accounts-tabs';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
+import { CreditUtilization } from '../credit-utilization';
 
 @Component({
   selector: 'app-accounts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, AutoMarqueeDirective, EmptyState, StatCard, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, AutoMarqueeDirective, EmptyState, StatCard, CreditUtilization, ...sharedPrimeModules],
   templateUrl: './accounts-page.html',
   providers: [DialogService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -227,13 +228,6 @@ export class AccountsPage implements OnInit {
     return { bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/20', badgeSeverity: 'secondary' };
   }
 
-  getCreditUtilizationPercent(acc: Account): number {
-    if (!acc.creditCardDetails || !acc.creditCardDetails.creditLimit || acc.creditCardDetails.creditLimit <= 0) return 0;
-    const used = Math.abs(acc.balance);
-    const percent = Math.round((used / acc.creditCardDetails.creditLimit) * 100);
-    return Math.min(percent, 100);
-  }
-
   openCreateForm(): void {
     this.ref = this.dialogService.open(AccountForm, {
       header: 'Create New Account',
@@ -378,6 +372,12 @@ export class AccountsPage implements OnInit {
     }
   }
 
+  remainingMinimumDue(acc: Account): number {
+    const details = acc.creditCardDetails;
+    const remaining = Math.max(0, (details?.minimumDueAmount ?? 0) - (details?.totalPaidForCycle ?? 0));
+    return Math.min(remaining, details?.remainingBillAmount ?? remaining);
+  }
+
   openPayCcBillModal(acc: Account): void {
     const details = acc.creditCardDetails;
     let outstanding = 0;
@@ -386,7 +386,7 @@ export class AccountsPage implements OnInit {
     } else if (details?.latestBillAmount && !details.latestBillIsPaid) {
       outstanding = details.latestBillAmount;
     } else {
-      outstanding = Math.abs(acc.balance);
+      outstanding = Math.max(0, -acc.balance);
     }
 
     this.ref = this.dialogService.open(PayCcBill, {
@@ -404,14 +404,6 @@ export class AccountsPage implements OnInit {
         outstandingBalance: outstanding
       }
     });
-
-    if (this.ref) {
-      this.ref.onClose.subscribe(async (result: boolean) => {
-        if (result) {
-          await this.refreshData();
-        }
-      });
-    }
   }
 
 }

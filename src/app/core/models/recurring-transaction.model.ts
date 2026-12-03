@@ -9,6 +9,16 @@ export enum RecurrenceFrequency {
     HalfYearly = 8
 }
 
+export function recurrenceFrequencyLabel(value: RecurrenceFrequency | string): string {
+    const key = RecurrenceFrequency[Number(value)] ?? value;
+    switch (key) {
+        case 'OneTime': return 'One-time';
+        case 'HalfYearly': return 'Half-yearly';
+        case 'Custom': return 'Custom days';
+        default: return typeof key === 'string' && Object.hasOwn(RecurrenceFrequency, key) ? key : '—';
+    }
+}
+
 // Matches Domain.Enums.RecurrenceDayOfWeek on the backend exactly — same
 // bitmask values, so a combined selection (e.g. Mon+Wed+Fri = 1+4+16 = 21)
 // round-trips correctly with no translation layer needed on either side.

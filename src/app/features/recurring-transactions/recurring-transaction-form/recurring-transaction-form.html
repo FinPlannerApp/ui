@@ -4,7 +4,7 @@
             placeholder="e.g. Netflix Subscription" />
     </app-form-field>
 
-    <div class="grid grid-cols-12 gap-4 grid-cols-12 gap-4">
+    <div class="grid grid-cols-12 gap-3">
         <div class="col-span-12 md:col-span-6">
             <app-form-field label="Account" inputId="accountId" [control]="recurringForm.get('accountId')">
                 <p-select formControlName="accountId" [options]="accounts()" optionLabel="name" optionValue="id"
@@ -22,15 +22,15 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-12 gap-4 grid-cols-12 gap-4">
-        <div class="col-span-12 md:col-span-6">
+    <div class="grid grid-cols-12 gap-3">
+        <div class="col-span-6 min-w-0">
             <app-form-field label="Amount" inputId="amount" [control]="recurringForm.get('amount')">
                 <p-inputNumber formControlName="amount" mode="currency" currency="INR" locale="en-IN" placeholder="0.00"
                     id="amount" class="w-full">
                 </p-inputNumber>
             </app-form-field>
         </div>
-        <div class="col-span-12 md:col-span-6">
+        <div class="col-span-6 min-w-0">
             <app-form-field label="Type" inputId="type" [control]="recurringForm.get('type')">
                 <p-select formControlName="type" [options]="types" optionLabel="label" optionValue="value" id="type">
                 </p-select>
@@ -47,7 +47,7 @@
     @if (recurringForm.get('frequency')?.value === RecurrenceFrequency.Custom) {
         <div class="flex flex-col gap-2">
             <label class="text-sm text-secondary">Repeat on</label>
-            <div class="flex gap-2">
+            <div class="cluster">
                 @for (day of dayOptions; track day.value) {
                     <button type="button"
                         class="day-toggle"
@@ -60,7 +60,7 @@
         </div>
     }
 
-    <div class="grid grid-cols-12 gap-4 grid-cols-12 gap-4">
+    <div class="grid grid-cols-12 gap-3">
         <div class="col-span-12 md:col-span-6">
             <app-form-field label="Start Date" inputId="startDate" [control]="recurringForm.get('startDate')">
                 <p-datepicker formControlName="startDate" [showIcon]="true" appendTo="body" id="startDate">
@@ -112,7 +112,7 @@
         <label for="isActive">Active</label>
     </div>
 
-    <div class="flex justify-end gap-2 mt-1">
+    <div class="cluster justify-end mt-1">
         <p-button label="Cancel" icon="pi pi-times" severity="secondary" type="button" (onClick)="ref.close()"
             [disabled]="isSubmitting()"></p-button>
         <p-button label="Save Schedule" icon="pi pi-check" type="submit"

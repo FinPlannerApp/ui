@@ -23,15 +23,12 @@
     </div>
 
     <div class="flex flex-col gap-3">
-      @for (wallet of wallets(); track wallet.paymentAppName) {
+      @for (wallet of visibleWallets(); track wallet.paymentAppName) {
         <div class="glass-card rounded-2xl border border-white/10 overflow-hidden">
           <button type="button" (click)="toggleExpanded(wallet.paymentAppName)"
                   class="w-full p-4 flex items-center justify-between cursor-pointer bg-transparent border-none text-left">
             <div class="flex flex-col gap-0.5">
               <span class="font-bold text-[var(--text-main)]">{{ wallet.paymentAppName }}</span>
-              <span class="text-[11px] text-[var(--text-muted)]">
-                {{ wallet.recentEntries.length }} recent {{ wallet.recentEntries.length === 1 ? 'entry' : 'entries' }}
-              </span>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-lg font-extrabold text-emerald-400">
@@ -45,13 +42,27 @@
 
           @if (expandedApp() === wallet.paymentAppName) {
             <div class="px-4 pb-4 flex flex-col gap-1.5 border-t border-white/5 pt-3">
-              @for (entry of wallet.recentEntries; track entry.creditCardPaymentId + entry.date) {
+              @if (editing()?.paymentAppName === wallet.paymentAppName) {
+                <form class="cluster" (ngSubmit)="saveBalance()">
+                  <div>
+                    <label for="wallet-balance" class="block text-sm text-muted">Corrected wallet balance</label>
+                    <p-inputnumber inputId="wallet-balance" name="balance" mode="currency" currency="INR"
+                      [ngModel]="balance()" (ngModelChange)="balance.set($event)" [min]="0" />
+                  </div>
+                  <p-button label="Cancel" severity="secondary" [disabled]="saving()" (onClick)="editing.set(null)" />
+                  <p-button label="Save balance" type="submit" [loading]="saving()" [disabled]="balance() === null" />
+                </form>
+              } @else {
+                <p-button label="Adjust balance" icon="pi pi-pencil" [text]="true" (onClick)="edit(wallet)" />
+              }
+              @if (historyLoading()) { <p class="text-sm text-muted">Loading history…</p> }
+              @for (entry of history()?.data ?? []; track entry.id) {
                 <div class="flex items-center justify-between text-xs py-1.5 border-b border-white/5 last:border-0">
                   <div class="flex flex-col gap-0.5">
                     <span [class.text-emerald-400]="entry.type === 'Earned'"
                           [class.text-amber-400]="entry.type === 'Applied'"
                           class="font-semibold">
-                      {{ entry.type === 'Earned' ? 'Earned' : 'Applied as discount' }}
+                      {{ entry.creditCardPaymentId == null ? 'Balance adjustment' : entry.type === 'Earned' ? 'Earned' : 'Applied as discount' }}
                     </span>
                     <span class="text-[10px] text-[var(--text-muted)]">
                       {{ entry.date | date:'MMM d, y' }}
@@ -63,10 +74,20 @@
                   </span>
                 </div>
               }
+              @if (history(); as page) {
+                @if (page.totalRecords > page.pageSize) {
+                  <p-paginator [first]="(page.pageNumber - 1) * page.pageSize" [rows]="page.pageSize"
+                    [totalRecords]="page.totalRecords" (onPageChange)="loadHistory(wallet.paymentAppName, ($event.page ?? 0) + 1)" />
+                }
+              }
             </div>
           }
         </div>
       }
     </div>
+    @if (wallets().length > 10) {
+      <p-paginator [first]="walletOffset()" [rows]="10" [totalRecords]="wallets().length"
+        (onPageChange)="walletOffset.set($event.first ?? 0)" />
+    }
   }
 </div>

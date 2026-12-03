@@ -1,5 +1,4 @@
 <p-confirmDialog></p-confirmDialog>
-<p-toast></p-toast>
 
 @if (backLinkPath) {
 <div class="mb-4">
@@ -39,14 +38,14 @@
     </ng-template>
 
     @if (ready) {
-    <div class="overflow-x-auto w-full">
+    <div class="min-w-0">
         <app-data-table [data]="items$ | async" [columns]="columns" [loading]="isLoading$ | async" [lazy]="true"
-            [totalRecords]="crudService.totalRecords$ | async" (onLazyLoad)="onLazyLoad($event)">
+            [totalRecords]="crudService.totalRecords$ | async" [mobileCards]="mobileCards" (onLazyLoad)="onLazyLoad($event)">
             <ng-template #actions let-item>
                 <div class="flex gap-2">
-                    <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" (onClick)="showForm(item)"></p-button>
+                    <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [ariaLabel]="'Edit ' + singularTitle" (onClick)="showForm(item)"></p-button>
                     <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger"
-                        (onClick)="deleteItem(item)"></p-button>
+                        [ariaLabel]="'Delete ' + singularTitle" (onClick)="deleteItem(item)"></p-button>
                 </div>
             </ng-template>
         </app-data-table>

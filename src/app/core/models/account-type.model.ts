@@ -19,6 +19,8 @@ export enum InterestFrequency {
 }
 
 export interface CreditCardDetails {
+    cardNetwork?: string | null;
+    cardTier?: string | null;
     creditLimit?: number | null;
     minimumDueAmount?: number | null;
     dueDate?: string | null;
@@ -27,6 +29,7 @@ export interface CreditCardDetails {
     interestRate?: number | null;
     latestBillAmount?: number | null;
     latestBillIsPaid?: boolean;
+    hasOlderUnpaidBills?: boolean;
     remainingBillAmount?: number | null;
     totalPaidForCycle?: number | null;
     isPaid?: boolean;

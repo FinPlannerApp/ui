@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { GenericApi } from '../../../core/services/generic-api';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { DEFAULT_RECURRING_SETTINGS, RecurringSettings } from '../../../core/models/user-settings.model';
-import { RecurringTransaction, RecurrenceFrequency } from '../../../core/models/recurring-transaction.model';
+import { RecurringTransaction, recurrenceFrequencyLabel } from '../../../core/models/recurring-transaction.model';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
 import { RECURRING_TABS } from '../recurring-tabs';
@@ -75,12 +74,12 @@ export class RecurringOverview implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [s, res] = await Promise.all([
+      const [s, items] = await Promise.all([
         this.settingsApi.getRecurring(),
-        firstValueFrom(this.api.search<RecurringTransaction>('RecurringTransactions', { pageNumber: 1, pageSize: 999 }))
+        this.api.searchAll<RecurringTransaction>('RecurringTransactions', 'id')
       ]);
       this.settings.set(s);
-      this.items.set(res.value?.data ?? []);
+      this.items.set(items);
     } catch {
       this.notify.showError('Could not load recurring transactions.');
     } finally {
@@ -90,6 +89,6 @@ export class RecurringOverview implements OnInit {
   }
 
   h(v: number): number { return this.animated() ? Math.min(100, v) : 0; }
-  freqLabel(f: RecurrenceFrequency): string { return RecurrenceFrequency[f] ?? ''; }
+  freqLabel = recurrenceFrequencyLabel;
   dueLabel(d: number): string { return d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; }
 }

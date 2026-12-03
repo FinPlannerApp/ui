@@ -1,7 +1,6 @@
 <div class="accounts-page flex flex-col gap-6 w-full px-4 md:px-8 py-4" [class.money-hidden]="hidden()">
   <app-module-tabs [tabs]="tabs" label="Accounts sections" />
   <!-- Toast & Confirmation -->
-  <p-toast></p-toast>
   <p-confirmDialog></p-confirmDialog>
 
   <!-- Page Header & Action Bar -->
@@ -73,30 +72,32 @@
 
 
   <!-- Single Clean Controls Toolbar -->
-  <div class="glass-card p-4 rounded-2xl">
-    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 w-full">
+  <div class="glass-card p-4 rounded-2xl w-full max-w-[72rem]">
+    <div class="grid gap-3 items-center lg:grid-cols-[minmax(12rem,1fr)_minmax(0,32rem)]">
       
       <!-- Search Input (Matching 40px height) -->
-      <p-iconfield class="grow h-10 w-full lg:w-auto min-w-0">
+      <p-iconfield class="w-full min-w-0">
         <p-inputicon class="pi pi-search"></p-inputicon>
         <input
           type="text"
           pInputText
           placeholder="Search accounts..."
+          aria-label="Search accounts"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
           class="w-full h-10 p-inputtext-sm rounded-xl" />
       </p-iconfield>
 
-      <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+      <div class="grid items-center gap-2 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <!-- Category Filter Dropdown (Matching 40px height) -->
-        <div class="w-full sm:w-52 shrink-0 min-w-0">
+        <div class="col-span-2 sm:col-span-1 min-w-0">
           <p-select
             [options]="categoryFilterOptions()"
             [ngModel]="selectedCategoryFilter()"
             (ngModelChange)="selectedCategoryFilter.set($event)"
             optionLabel="label"
             optionValue="value"
+            ariaLabel="Filter account category"
             class="w-full h-10 p-inputtext-sm rounded-xl"
             appendTo="body">
             <ng-template pTemplate="selectedItem" let-opt>
@@ -115,13 +116,14 @@
         </div>
 
         <!-- Sort Dropdown (Matching 40px height) -->
-        <div class="w-full sm:w-48 shrink-0 min-w-0">
+        <div class="min-w-0">
           <p-select
             [options]="sortOptions"
             [ngModel]="sortBy()"
             (ngModelChange)="sortBy.set($event)"
             optionLabel="label"
             optionValue="value"
+            ariaLabel="Sort accounts"
             class="w-full h-10 p-inputtext-sm rounded-xl"
             appendTo="body">
           </p-select>
@@ -133,6 +135,7 @@
             type="button"
             (click)="viewMode.set('grid')"
             pTooltip="Grid View"
+            aria-label="Grid view" [attr.aria-pressed]="viewMode() === 'grid'"
             class="p-2 h-8 w-8 flex items-center justify-center rounded-lg transition-all cursor-pointer border-none bg-transparent"
             [ngClass]="viewMode() === 'grid' ? 'bg-[var(--primary-color)] text-white shadow' : 'text-[var(--text-muted)] hover:text-white'">
             <i class="pi pi-th-large"></i>
@@ -141,6 +144,7 @@
             type="button"
             (click)="viewMode.set('table')"
             pTooltip="Table View"
+            aria-label="Table view" [attr.aria-pressed]="viewMode() === 'table'"
             class="p-2 h-8 w-8 flex items-center justify-center rounded-lg transition-all cursor-pointer border-none bg-transparent"
             [ngClass]="viewMode() === 'table' ? 'bg-[var(--primary-color)] text-white shadow' : 'text-[var(--text-muted)] hover:text-white'">
             <i class="pi pi-list"></i>
@@ -195,7 +199,7 @@
     } @else {
       <!-- GRID VIEW -->
       @if (viewMode() === 'grid') {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div class="grid-auto" style="--min: 17rem">
           @for (acc of filteredAccounts(); track acc.id) {
             <div class="glass-card rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl border min-w-0 cursor-pointer"
                  (click)="onCardClick($event, acc)" (keydown.enter)="onCardClick($event, acc)" tabindex="0" role="link" [attr.aria-label]="'Open ' + acc.name + ' transactions'"
@@ -218,6 +222,9 @@
                 </div>
 
                 <!-- Account Balance Container -->
+                @if (isCreditCard(acc)) {
+                  <app-credit-utilization class="block my-4" [account]="acc" />
+                } @else {
                 <div class="my-4 p-3 rounded-xl bg-black/20 backdrop-blur-sm border border-white/5 flex flex-col min-w-0">
                   <span class="text-xs text-[var(--text-muted)] font-medium">Current Balance</span>
                   <span class="money text-2xl font-extrabold tracking-tight mt-0.5 truncate"
@@ -232,40 +239,25 @@
                     </span>
                   }
                 </div>
+                }
 
                 <!-- Credit Card Details Sub-panel (if applicable) -->
                 @if (isCreditCard(acc)) {
                   <div class="text-xs bg-purple-500/10 p-3 rounded-2xl border border-purple-500/20 mb-4 flex flex-col gap-2 shadow-lg">
                     @if (isCreditCardPaid(acc)) {
                       <!-- Minimal Paid State: Just Paid button (opens history) -->
-                      @if (acc.creditCardDetails?.creditLimit) {
-                        <div class="flex justify-between items-center text-[var(--text-muted)] text-[11px]">
-                          <span class="flex items-center gap-1.5">
-                            <i class="pi pi-credit-card text-purple-400"></i>
-                            <span>Credit Limit:</span>
-                          </span>
-                          <span class="font-bold text-white">{{ acc.creditCardDetails?.creditLimit | currency:'INR':'symbol':'1.0-0' }}</span>
-                        </div>
-                      }
                       <button type="button" (click)="openCcPaymentHistory(acc)"
                         class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm">
                         <i class="pi pi-check-circle text-emerald-400 text-xs"></i>
                         <span>Paid</span>
                       </button>
+                      @if (acc.creditCardDetails?.hasOlderUnpaidBills) {
+                        <p-button label="Settle older statements" icon="pi pi-history" severity="secondary"
+                          [outlined]="true" (onClick)="openPayCcBillModal(acc)" styleClass="w-full" />
+                      }
                     } @else {
                       <!-- Unpaid Credit Card Details: Limit, Utilization, Bill Cycle Breakdown & 1-Tap Settlement -->
                       @if (acc.creditCardDetails) {
-                        <div class="flex justify-between items-center text-[var(--text-muted)]">
-                          <span class="font-medium flex items-center gap-1.5">
-                            <i class="pi pi-credit-card text-purple-400"></i>
-                            <span>Credit Limit:</span>
-                          </span>
-                          <span class="font-bold text-white">{{ acc.creditCardDetails.creditLimit | currency:'INR':'symbol':'1.0-0' }}</span>
-                        </div>
-                        <div class="w-full bg-black/30 rounded-full h-2 overflow-hidden border border-white/5 p-0.5">
-                          <div class="bg-gradient-to-r from-purple-500 to-indigo-400 h-full rounded-full transition-all duration-500" [style.width.%]="getCreditUtilizationPercent(acc)"></div>
-                        </div>
-
                         <!-- Bill Cycle & Statement Info -->
                         <div class="p-2.5 rounded-xl bg-black/30 border border-white/5 flex flex-col gap-1.5">
                           <div class="flex justify-between items-center text-[11px]">
@@ -281,9 +273,9 @@
                           <!-- Statement Bill Amount -->
                           @if (acc.creditCardDetails.latestBillAmount !== null && acc.creditCardDetails.latestBillAmount !== undefined) {
                             <div class="flex justify-between items-center pt-1 border-t border-white/5">
-                              <span class="text-[var(--text-muted)]">Bill Amount:</span>
+                              <span class="text-muted">Statement amount</span>
                               <div class="flex items-center gap-1.5">
-                                <span class="font-extrabold text-white">{{ acc.creditCardDetails.latestBillAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+                                <span class="money font-semibold text-main">{{ acc.creditCardDetails.latestBillAmount | currency:'INR' }}</span>
                                 @if (isPostBillDate(acc)) {
                                   <button type="button" (click)="openRecordCcBill(acc)" pTooltip="Edit Bill Amount"
                                     class="text-[10px] text-purple-400 hover:text-purple-300 bg-transparent border-none p-0 cursor-pointer">
@@ -293,10 +285,16 @@
                               </div>
                             </div>
 
-                            @if (acc.creditCardDetails.minimumDueAmount) {
-                              <div class="flex justify-between items-center text-[11px] text-rose-300">
-                                <span>Min Due:</span>
-                                <span class="font-semibold">{{ acc.creditCardDetails.minimumDueAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+                            @if (acc.creditCardDetails.remainingBillAmount != null) {
+                              <div class="cluster-between">
+                                <span class="text-muted">Remaining statement balance</span>
+                                <span class="money font-extrabold text-main">{{ acc.creditCardDetails.remainingBillAmount | currency:'INR' }}</span>
+                              </div>
+                            }
+                            @if (remainingMinimumDue(acc); as minimumDue) {
+                              <div class="cluster-between text-[11px] text-muted">
+                                <span>Remaining minimum due</span>
+                                <span class="money font-semibold text-main">{{ minimumDue | currency:'INR' }}</span>
                               </div>
                             }
 
@@ -417,7 +415,7 @@
                     @if (isCreditCard(acc) && isPostBillDate(acc) && (!acc.creditCardDetails?.latestBillAmount)) {
                       <p-button icon="pi pi-receipt" [text]="true" [rounded]="true" severity="help" size="small" pTooltip="Set CC Bill Amount" (onClick)="openRecordCcBill(acc)"></p-button>
                     }
-                    @if (isCreditCard(acc) && !isCreditCardPaid(acc)) {
+                    @if (isCreditCard(acc) && (!isCreditCardPaid(acc) || acc.creditCardDetails?.hasOlderUnpaidBills)) {
                       <p-button icon="pi pi-check-circle" [text]="true" [rounded]="true" severity="success" size="small" pTooltip="1-Tap Settlement" (onClick)="openPayCcBillModal(acc)"></p-button>
                     }
                     <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" pTooltip="Account settings" (onClick)="openSettings(acc)"></p-button>

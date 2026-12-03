@@ -26,6 +26,7 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { GenericApi } from '../../../core/services/generic-api';
 import { AccountBucketBreakdown } from '../../../core/models/savings-bucket.model';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
+import { CreditUtilization } from '../../accounts/credit-utilization';
 import { AccountType, InterestFrequency } from '../../../core/models/account-type.model';
 import { InterestDue } from '../../accounts/interest-due/interest-due';
 import { Account } from '../../accounts/account';
@@ -57,6 +58,7 @@ const shortDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', m
     EmptyState,
     Attachments,
     StatCard,
+    CreditUtilization,
     InfiniteScrollDirective,
     ...sharedPrimeModules
   ],
@@ -904,7 +906,7 @@ export class TransactionList implements OnInit, OnDestroy {
 
     const breakdown = this.ccBreakdown();
     const remaining = breakdown?.remainingBillAmount ?? 0;
-    const billToPay = (!breakdown?.latestBillIsPaid && remaining > 0) ? remaining : 0;
+    const billToPay = (!breakdown?.latestBillIsPaid && remaining > 0) ? remaining : Math.max(0, -acc.balance);
 
     this.ref = this.dialogService.open(PayCcBill, {
       header: 'Pay Credit Card Bill',

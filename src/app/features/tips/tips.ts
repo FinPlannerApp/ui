@@ -2,29 +2,39 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TIPS } from '../../core/data/tips';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-tips',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconFieldModule, InputIconModule, InputTextModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="max-w-3xl mx-auto flex flex-col gap-4">
+    <div class="page page-stack py-4">
       <header>
         <h1 class="text-2xl font-extrabold m-0">Tips &amp; how-tos</h1>
-        <p class="text-xs m-0 mt-1" style="color:var(--text-dim)">Quick answers to “how do I…”. The footer shows one at a time.</p>
       </header>
-      <input class="p-inputtext w-full" placeholder="Search tips" aria-label="Search tips" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+      <p-iconfield class="w-full max-w-xl">
+        <p-inputicon class="pi pi-search" />
+        <input pInputText class="w-full" placeholder="Search tips" aria-label="Search tips" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+      </p-iconfield>
+      <div class="grid-auto items-start" style="--min: 23rem">
       @for (g of groups(); track g.area) {
-        <section class="glass-card p-4 rounded-2xl">
-          <h2 class="text-sm font-extrabold m-0 mb-2">{{ g.area }}</h2>
-          <ul class="m-0 pl-4 flex flex-col gap-1.5 text-sm">
+        <section class="glass-card p-4 sm:p-5 rounded-2xl min-w-0">
+          <h2 class="text-base font-semibold m-0 mb-3">{{ g.area }}</h2>
+          <ul class="list-none m-0 p-0 flex flex-col text-sm leading-relaxed">
             @for (t of g.tips; track t.text) {
-              <li>{{ t.text }} @if (t.link) { <a [routerLink]="t.link" class="text-xs ml-1">Go →</a> }</li>
+              <li class="py-3 border-t border-[var(--surface-border)] text-muted">
+                {{ t.text }}
+                @if (t.link) { <a [routerLink]="t.link" class="block w-fit mt-1 font-medium text-[var(--primary-color)]">Open {{ t.area }} <span aria-hidden="true">→</span></a> }
+              </li>
             }
           </ul>
         </section>
       } @empty { <p class="text-sm" style="color:var(--text-dim)">No tips match “{{ q() }}”.</p> }
+      </div>
     </div>
   `
 })

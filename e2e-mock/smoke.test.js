@@ -5,9 +5,238 @@ const assert = require('node:assert/strict');
 const { start } = require('./harness');
 
 let h;
-test.before(async () => { h = await start(); });
+test.before(async () => {
+  let paymentRecorded = false;
+  let walletBalance = 70;
+  h = await start({
+    'Split/groups/2/full': () => ({
+      group: {
+        id: 2, name: 'Test split group', status: 0, currency: 'INR', totalSpend: 0,
+        members: [{ id: 1, name: 'Alex' }, { id: 2, name: 'Sam' }]
+      },
+      expenses: [],
+      balances: { balances: [], simplifiedPlan: [] }
+    }),
+    'RecurringTransactions/search': () => ({
+      totalRecords: 1,
+      data: [{
+        id: 1,
+        description: 'Insurance premium for a recurring household expense',
+        accountName: 'Household account',
+        amount: 1200,
+        frequency: 3,
+        nextProcessDate: '2026-12-20T00:00:00'
+      }]
+    }),
+    'Accounts/search': () => ({
+      totalRecords: 3,
+      data: [
+        { id: 1, name: 'Funding account', balance: 2000, accountType: 0, accountCategoryName: 'Bank' },
+        {
+          id: 43, name: 'Test credit card', balance: paymentRecorded ? -42 : -392,
+          accountType: 1, accountCategoryName: 'Credit Cards',
+          creditCardDetails: {
+            creditLimit: 10000, cardNetwork: 'Visa', cardTier: 'Classic',
+            latestBillAmount: 1000, remainingBillAmount: paymentRecorded ? 42 : 392,
+            minimumDueAmount: 100, totalPaidForCycle: paymentRecorded ? 958 : 608
+          }
+        },
+        {
+          id: 44, name: 'Card with older statements', balance: -10, accountType: 1, accountCategoryName: 'Credit Cards',
+          creditCardDetails: { latestBillAmount: 100, latestBillIsPaid: true, hasOlderUnpaidBills: true, isPaid: true }
+        }
+      ]
+    }),
+    'Accounts/43/outstanding-bills': () => [{
+      id: 1, statementDate: '2026-11-12', remainingAmount: paymentRecorded ? 42 : 392
+    }],
+    'Accounts/44/outstanding-bills': () => [
+      { id: 2, statementDate: '2026-09-12', remainingAmount: 2500 },
+      { id: 3, statementDate: '2026-10-12', remainingAmount: 1200 }
+    ],
+    'Accounts/payment-app-wallets': () => [{ paymentAppName: 'Test Wallet', currentBalance: walletBalance }],
+    'Accounts/payment-app-wallets/history': url => {
+      const pageNumber = Number(url.searchParams.get('page'));
+      return {
+        totalRecords: 21, pageNumber, pageSize: 20,
+        data: Array.from({ length: pageNumber === 1 ? 20 : 1 }, (_, index) => ({
+          id: (pageNumber - 1) * 20 + index + 1,
+          amount: pageNumber === 1 ? 1 : 51, date: '2026-11-12', type: 'Earned', creditCardPaymentId: 10
+        }))
+      };
+    },
+    'Accounts/payment-app-wallets/adjust': () => (walletBalance = 80),
+    'Accounts/make-credit-card-payment-batch': () => {
+      paymentRecorded = true;
+      return { totalPaid: 350, totalInterestPaid: 0, totalCashbackReceived: 0, remainingBalance: 42 };
+    }
+  });
+});
 test.after(async () => { await h.stop(); });
 test.afterEach(() => { assert.deepEqual(h.errors, [], 'uncaught page errors'); });
+
+test('Split bill itemisation keeps names, prices, tax and tip editable', async () => {
+  await h.go('/app/split/2');
+  await h.page.evaluate(() => {
+    localStorage.setItem('fp-theme-config', JSON.stringify({ themeId: 'dark' }));
+  });
+  await h.go('/app/split/2');
+  await h.page.locator('html[data-theme="dark"]').waitFor();
+  try {
+    for (const [width, height] of [[320, 568], [430, 518], [768, 1024], [1366, 768]]) {
+      await h.page.setViewportSize({ width, height });
+      await h.page.getByRole('button', { name: 'Add Expense', exact: true }).first().click();
+      const expense = h.page.getByRole('dialog', { name: 'Add Expense' });
+      await expense.getByRole('button', { name: /Itemise bill/ }).click();
+      const itemise = h.page.getByRole('dialog', { name: 'Itemise bill' });
+      for (const name of ['Item 1 name', 'Item 1 price', 'Tax', 'Tip']) {
+        const field = itemise.getByRole(name.endsWith('name') ? 'textbox' : 'spinbutton', { name, exact: true });
+        await field.waitFor();
+        const bounds = await field.boundingBox();
+        assert.ok(bounds && bounds.width >= 48 && bounds.x >= 0 && bounds.x + bounds.width <= width,
+          `${name} at ${width}×${height}: ${JSON.stringify(bounds)}`);
+      }
+      await itemise.getByRole('textbox', { name: 'Item 1 name' }).fill('Pizza');
+      await itemise.getByRole('spinbutton', { name: 'Item 1 price' }).pressSequentially('100');
+      await itemise.getByRole('spinbutton', { name: 'Tax', exact: true }).pressSequentially('5');
+      await itemise.getByRole('spinbutton', { name: 'Tip', exact: true }).pressSequentially('10');
+      await itemise.getByText(/Total ₹115\.00/).waitFor();
+      await h.shot(`split-itemise-${width}`);
+      await itemise.getByRole('button', { name: 'Use this split' }).click();
+      await itemise.waitFor({ state: 'hidden' });
+      const toast = h.page.getByRole('alert').filter({ hasText: 'Bill split by items' });
+      await toast.getByRole('button', { name: 'Close' }).click();
+      await expense.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expense.waitFor({ state: 'hidden' });
+    }
+  } finally {
+    await h.page.setViewportSize({ width: 1280, height: 900 });
+    await h.page.evaluate(() => localStorage.removeItem('fp-theme-config'));
+  }
+});
+
+test('Recurring list and dialog fit phone, tablet, laptop and desktop viewports', async () => {
+  await h.go('/app/recurring-transactions');
+  const previousTheme = await h.page.evaluate(() => {
+    const key = 'fp-theme-config';
+    const previous = localStorage.getItem(key);
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(previous ?? '{}'), themeId: 'dark' }));
+    return previous;
+  });
+  const row = h.page.locator('.p-datatable-tbody > tr').filter({ hasText: 'Insurance premium' });
+  const dialog = h.page.getByRole('dialog', { name: 'New Recurring Transaction' });
+  try {
+    await h.go('/app/recurring-transactions');
+    await h.page.locator('html[data-theme="dark"]').waitFor();
+    for (const [width, height] of [[320, 568], [430, 518], [430, 932], [768, 1024], [1366, 768], [1912, 994]]) {
+      await h.page.setViewportSize({ width, height });
+      await row.getByText('Monthly', { exact: true }).waitFor();
+      assert.equal(await row.evaluate(element => getComputedStyle(element).display), width <= 1023 ? 'grid' : 'table-row');
+      await h.page.getByRole('button', { name: 'New Recurring Transaction' }).click();
+      const close = dialog.getByRole('button', { name: 'Close' });
+      await close.waitFor();
+      await dialog.getByRole('button', { name: 'Cancel' }).scrollIntoViewIfNeeded();
+      const bounds = await close.boundingBox();
+      assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= height, 'Close stays inside the viewport while scrolling');
+      await close.click();
+      await dialog.waitFor({ state: 'hidden' });
+    }
+  } finally {
+    await h.page.setViewportSize({ width: 1280, height: 900 });
+    await h.page.evaluate(previous => {
+      if (previous) localStorage.setItem('fp-theme-config', previous);
+      else localStorage.removeItem('fp-theme-config');
+    }, previousTheme);
+  }
+});
+
+test('Accounts refreshes the remaining statement balance after settlement', async () => {
+  await h.page.setViewportSize({ width: 430, height: 932 });
+  try {
+    await h.go('/app/accounts');
+    const card = h.page.getByRole('link', { name: 'Open Test credit card transactions' });
+    await card.getByText('Visa Classic', { exact: true }).waitFor();
+    await card.getByRole('progressbar', { name: 'Credit limit used' }).waitFor();
+    await card.getByText('Remaining statement balance', { exact: true }).waitFor();
+    assert.match(await card.innerText(), /₹392\.00/);
+    await card.getByRole('button', { name: '1-Tap Settlement' }).click();
+    const dialog = h.page.getByRole('dialog');
+    const amount = dialog.getByRole('spinbutton');
+    await amount.press('Control+a');
+    await amount.pressSequentially('350');
+    await dialog.getByText('Select account', { exact: true }).click();
+    await h.page.getByRole('option', { name: /Funding account/ }).click();
+    await dialog.getByRole('button', { name: 'Submit Batch Payment' }).click();
+    await dialog.getByText(/Remaining balance.*₹42\.00/).waitFor();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await card.getByText('₹42.00', { exact: true }).waitFor();
+    await card.getByText('₹1,000.00', { exact: true }).waitFor();
+  } finally {
+    await h.page.setViewportSize({ width: 1280, height: 900 });
+  }
+});
+
+test('Older statements update the batch total and repeated funding accounts show insufficient funds', async () => {
+  await h.go('/app/accounts');
+  await h.page.getByLabel('Search accounts', { exact: true }).fill('older statements');
+  await h.page.getByRole('button', { name: 'Settle older statements' }).click();
+  const dialog = h.page.getByRole('dialog');
+  await dialog.getByText('₹2,500.00', { exact: true }).first().waitFor();
+  await dialog.getByText(/Statement 12 Sept? 2026/).first().click();
+  await h.page.getByRole('option', { name: /Statement 12 Oct 2026/ }).click();
+  await dialog.getByText('₹1,200.00', { exact: true }).nth(1).waitFor();
+  await dialog.getByText(/Statement 12 Oct 2026/).first().click();
+  await h.page.getByRole('option', { name: /Statement 12 Sept? 2026/ }).click();
+
+  const setAmount = async (index, value) => {
+    const field = dialog.getByPlaceholder('e.g. 5,000').and(dialog.getByRole('spinbutton')).nth(index);
+    await field.press('Control+a');
+    await field.pressSequentially(value);
+  };
+  const selectFunding = async () => {
+    await dialog.getByText('Select account', { exact: true }).first().click();
+    await h.page.getByPlaceholder('Search accounts', { exact: true }).last().fill('Funding');
+    await h.page.getByRole('option', { name: /Funding account/ }).click();
+  };
+  await setAmount(0, '1500');
+  await selectFunding();
+  await dialog.getByText(/Balance after this payment.*₹500\.00/).waitFor();
+  await dialog.getByRole('button', { name: 'Add Another Funding Source' }).click();
+  await selectFunding();
+  await dialog.getByRole('alert').filter({ hasText: /Insufficient funds.*₹500\.00/ }).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Submit Batch Payment' }).isDisabled(), true);
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+});
+
+test('Account search and filters fit phone, tablet, laptop and desktop', async () => {
+  await h.go('/app/accounts');
+  try {
+    for (const width of [320, 430, 768, 1366, 1912]) {
+      await h.page.setViewportSize({ width, height: 900 });
+      for (const name of ['Search accounts', 'Filter account category', 'Sort accounts', 'Table view']) {
+        const control = h.page.getByLabel(name, { exact: true });
+        await control.waitFor();
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.width >= 30 && bounds.x >= 0 && bounds.x + bounds.width <= width, name);
+      }
+    }
+  } finally {
+    await h.page.setViewportSize({ width: 1280, height: 900 });
+  }
+});
+
+test('Cashback wallets open further history pages and refresh after a correction', async () => {
+  await h.go('/app/cashback-wallets');
+  await h.page.getByRole('button', { name: /Test Wallet/ }).click();
+  await h.page.getByRole('button', { name: 'Next Page' }).click();
+  await h.page.getByText('+₹51.00', { exact: true }).waitFor();
+  await h.page.getByRole('button', { name: 'Adjust balance' }).click();
+  const amount = h.page.getByRole('spinbutton', { name: 'Corrected wallet balance' });
+  await amount.press('Control+a');
+  await amount.pressSequentially('80');
+  await h.page.getByRole('button', { name: 'Save balance' }).click();
+  await h.page.getByRole('button', { name: /Test Wallet.*₹80\.00/ }).waitFor();
+});
 
 test('Undo centre: lists deletes with outcome previews, blocks the unsafe one, ring has no box', async () => {
   await h.go('/app/undo');

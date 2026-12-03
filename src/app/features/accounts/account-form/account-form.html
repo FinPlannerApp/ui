@@ -48,6 +48,25 @@
   @if (selectedAccountType() === AccountType.CreditCard) {
     <div class="grid grid-cols-12 gap-4 items-start">
       <div class="col-span-12 md:col-span-6">
+        <app-form-field label="Card network" inputId="card-network">
+          <p-select inputId="card-network" formControlName="cardNetwork"
+            [options]="['Visa', 'Mastercard', 'RuPay', 'American Express', 'Discover', 'Diners Club', 'JCB', 'UnionPay', 'Other']"
+            (onChange)="accountForm.get('cardTier')?.reset()"
+            [showClear]="true" placeholder="Select network" appendTo="body"></p-select>
+        </app-form-field>
+        @if (accountForm.get('cardNetwork')?.value; as network) {
+          <app-form-field label="Card tier" inputId="card-tier">
+            <input id="card-tier" pInputText formControlName="cardTier" maxlength="64" list="card-tier-options"
+              placeholder="Select or enter tier" />
+            <datalist id="card-tier-options">
+              @for (tier of (network === 'Visa' ? ['Classic', 'Gold', 'Platinum', 'Signature', 'Infinite'] :
+                network === 'Mastercard' ? ['Standard', 'Gold', 'Platinum', 'World', 'World Elite'] :
+                ['Classic', 'Gold', 'Platinum', 'Signature', 'Premium']); track tier) {
+                <option [value]="tier"></option>
+              }
+            </datalist>
+          </app-form-field>
+        }
         <app-form-field label="Credit Limit" inputId="creditLimit">
           <p-inputNumber id="creditLimit" formControlName="creditLimit" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
         </app-form-field>

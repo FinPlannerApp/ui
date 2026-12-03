@@ -91,6 +91,8 @@ export class AccountForm {
 
       // Credit Card fields
       creditLimit: [null],
+      cardNetwork: [null],
+      cardTier: [null],
       minimumDueAmount: [null],
       dueDate: [null],
       statementClosingDate: [null],
@@ -152,6 +154,8 @@ export class AccountForm {
       if (item.creditCardDetails) {
         this.accountForm.patchValue({
           creditLimit: item.creditCardDetails.creditLimit,
+          cardNetwork: item.creditCardDetails.cardNetwork,
+          cardTier: item.creditCardDetails.cardTier,
           minimumDueAmount: item.creditCardDetails.minimumDueAmount,
           dueDate: fromDateOnlyString(item.creditCardDetails.dueDate),
           statementClosingDate: fromDateOnlyString(item.creditCardDetails.statementClosingDate),
@@ -265,6 +269,8 @@ export class AccountForm {
     return {
       creditCardDetails: type === AccountType.CreditCard ? {
         creditLimit: raw.creditLimit,
+        cardNetwork: raw.cardNetwork?.trim() || null,
+        cardTier: raw.cardNetwork?.trim() ? raw.cardTier?.trim() || null : null,
         minimumDueAmount: raw.minimumDueAmount,
         dueDate: toDateOnlyString(raw.dueDate),
         statementClosingDate: toDateOnlyString(raw.statementClosingDate),

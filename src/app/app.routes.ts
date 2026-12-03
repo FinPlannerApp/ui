@@ -3,6 +3,7 @@ import { publicGuard } from './core/guards/public-guard';
 import { authGuard } from './core/guards/auth-guard';
 import { adminGuard } from './core/guards/admin-guard';
 import { ColumnDefinition } from './shared/components/data-table/data-table';
+import { recurrenceFrequencyLabel } from './core/models/recurring-transaction.model';
 
 // --- Column Definitions (kept static — they are tiny plain objects, not components) ---
 const accountColumns: ColumnDefinition[] = [
@@ -25,8 +26,8 @@ const recurringTransactionColumns: ColumnDefinition[] = [
   { field: 'description', header: 'Description', sortable: true },
   { field: 'accountName', header: 'Account', sortable: true },
   { field: 'amount', header: 'Amount', isCurrency: true, sortable: true },
-  { field: 'frequency', header: 'Frequency', sortable: true },
-  { field: 'nextProcessDate', header: 'Next Process', isDate: true, sortable: true },
+  { field: 'frequency', header: 'Frequency', sortable: true, format: recurrenceFrequencyLabel },
+  { field: 'nextProcessDate', header: 'Next run', isDate: true, sortable: true },
 ];
 
 // --- Lazily Loaded Application Routes ---
@@ -257,6 +258,7 @@ export const routes: Routes = [
           title: 'Recurring Transactions',
           endpoint: 'RecurringTransactions',
           columns: recurringTransactionColumns,
+          mobileCards: true,
           backLinkPath: '/app/dashboard',
           backLinkLabel: 'Back to Dashboard',
           loadFormComponent: () => import('./features/recurring-transactions/recurring-transaction-form/recurring-transaction-form').then(m => m.RecurringTransactionForm)

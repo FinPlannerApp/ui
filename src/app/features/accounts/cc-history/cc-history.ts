@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { GenericApi } from '../../../core/services/generic-api';
+import { PaginatorModule } from 'primeng/paginator';
 
 interface Payment {
   id: number; date: string; amount: number; payingAccountName: string; paymentAppName?: string | null;
@@ -13,13 +14,17 @@ interface Statement {
   interestAndFees: number; otherCharges: number; paid: number; remaining: number; cashbackTotal: number;
   status: string; payments: Payment[];
 }
-interface History { statements: Statement[]; unlinkedPayments: Payment[]; }
+interface History {
+  statements: Statement[]; unlinkedPayments: Payment[];
+  statementCount: number; statementPage: number; statementPageSize: number;
+  unlinkedPaymentCount?: number; paymentPage: number; paymentPageSize: number;
+}
 
 /** Every statement of a card with how it was paid: account, payment app, cashback, wallet use. */
 @Component({
   selector: 'app-cc-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DatePipe, NgTemplateOutlet],
+  imports: [CurrencyPipe, DatePipe, NgTemplateOutlet, PaginatorModule],
   template: `
     <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
       <div class="font-extrabold text-sm sm:text-base text-purple-200 mb-3"><i class="pi pi-history mr-2"></i>Statements &amp; payment history</div>
@@ -55,16 +60,24 @@ interface History { statements: Statement[]; unlinkedPayments: Payment[]; }
             }
           </div>
         }
+        @if (h.statementCount > h.statementPageSize) {
+          <p-paginator [rows]="h.statementPageSize" [first]="(h.statementPage - 1) * h.statementPageSize"
+            [totalRecords]="h.statementCount" (onPageChange)="load(($event.page ?? 0) + 1, h.paymentPage)" />
+        }
         @if (h.unlinkedPayments.length) {
           <div class="stmt">
             <button type="button" class="stmt-head" (click)="toggle(-1)">
               <span class="font-bold">Payments not linked to a statement</span><span class="grow"></span>
-              <span class="muted">{{ h.unlinkedPayments.length }}</span>
+              <span class="muted">{{ h.unlinkedPaymentCount ?? h.unlinkedPayments.length }}</span>
               <i class="pi" [class.pi-chevron-down]="openId() !== -1" [class.pi-chevron-up]="openId() === -1"></i>
             </button>
             @if (openId() === -1) {
               <div class="stmt-body">
                 @for (p of h.unlinkedPayments; track p.id) { <ng-container *ngTemplateOutlet="pay; context: { $implicit: p }" /> }
+                @if ((h.unlinkedPaymentCount ?? 0) > h.paymentPageSize) {
+                  <p-paginator [rows]="h.paymentPageSize" [first]="(h.paymentPage - 1) * h.paymentPageSize"
+                    [totalRecords]="h.unlinkedPaymentCount ?? 0" (onPageChange)="load(h.statementPage, ($event.page ?? 0) + 1)" />
+                }
               </div>
             }
           </div>
@@ -115,6 +128,7 @@ export class CcHistory {
   readonly history = signal<History | null>(null);
   readonly loading = signal(false);
   readonly openId = signal<number | null>(null);
+  private request = 0;
 
   constructor() {
     effect(() => { this.accountId(); this.refreshKey(); void this.load(); });
@@ -129,11 +143,13 @@ export class CcHistory {
   isOpen(s: Statement): boolean { return this.openId() === s.billId || (this.openId() === null && this.isSelected(s)); }
   toggle(id: number): void { this.openId.set(this.openId() === id ? 0 : id); }
 
-  private async load(): Promise<void> {
+  async load(statementPage = 1, paymentPage = 1): Promise<void> {
+    const request = ++this.request;
     this.loading.set(true);
     try {
-      const res = await firstValueFrom(this.api.get<History>(`Accounts/${this.accountId()}/credit-card-history`));
-      if (res.isSuccess) this.history.set(res.value);
-    } catch { /* supplementary panel */ } finally { this.loading.set(false); }
+      const res = await firstValueFrom(this.api.get<History>(
+        `Accounts/${this.accountId()}/credit-card-history?statementPage=${statementPage}&paymentPage=${paymentPage}`));
+      if (res.isSuccess && request === this.request) this.history.set(res.value);
+    } catch { /* supplementary panel */ } finally { if (request === this.request) this.loading.set(false); }
   }
 }
