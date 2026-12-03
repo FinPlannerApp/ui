@@ -9,6 +9,7 @@ test.before(async () => {
   let paymentRecorded = false;
   let walletBalance = 70;
   h = await start({
+    'AccountCategories': () => [{ id: 8, name: 'Credit Cards', accountType: 1, isLiability: true }],
     'Split/groups/2/full': () => ({
       group: {
         id: 2, name: 'Test split group', status: 0, currency: 'INR', totalSpend: 0,
@@ -155,7 +156,9 @@ test('Accounts refreshes the remaining statement balance after settlement', asyn
   try {
     await h.go('/app/accounts');
     const card = h.page.getByRole('link', { name: 'Open Test credit card transactions' });
-    await card.getByText('Visa Classic', { exact: true }).waitFor();
+    const identity = card.locator('app-card-identity');
+    await identity.getByText('Visa', { exact: true }).waitFor();
+    await identity.getByText('Classic', { exact: true }).waitFor();
     await card.getByRole('progressbar', { name: 'Credit limit used' }).waitFor();
     await card.getByText('Remaining statement balance', { exact: true }).waitFor();
     assert.match(await card.innerText(), /₹392\.00/);
@@ -169,7 +172,8 @@ test('Accounts refreshes the remaining statement balance after settlement', asyn
     await dialog.getByRole('button', { name: 'Submit Batch Payment' }).click();
     await dialog.getByText(/Remaining balance.*₹42\.00/).waitFor();
     await dialog.getByRole('button', { name: 'Done' }).click();
-    await card.getByText('₹42.00', { exact: true }).waitFor();
+    await card.getByText('Remaining statement balance', { exact: true }).locator('..')
+      .getByText('₹42.00', { exact: true }).waitFor();
     await card.getByText('₹1,000.00', { exact: true }).waitFor();
   } finally {
     await h.page.setViewportSize({ width: 1280, height: 900 });
@@ -219,6 +223,67 @@ test('Account search and filters fit phone, tablet, laptop and desktop', async (
         const bounds = await control.boundingBox();
         assert.ok(bounds && bounds.width >= 30 && bounds.x >= 0 && bounds.x + bounds.width <= width, name);
       }
+    }
+  } finally {
+    await h.page.setViewportSize({ width: 1280, height: 900 });
+  }
+});
+
+test('Credit card variants follow the selected network and allow custom values', async () => {
+  await h.go('/app/accounts');
+  await h.page.locator('app-accounts-page p-button[label="Add Account"] button').click();
+  const dialog = h.page.getByRole('dialog', { name: 'Create New Account' });
+  await dialog.locator('#accountCategory').getByRole('button', { name: 'dropdown trigger' }).click();
+  await h.page.getByRole('option', { name: 'Credit Cards', exact: true }).click();
+  const network = dialog.getByRole('combobox', { name: 'Card network', exact: true });
+  await network.click();
+  await h.page.getByRole('option', { name: 'RuPay', exact: true }).click();
+  const input = dialog.getByRole('combobox', { name: 'Card tier or product' });
+  await dialog.locator('p-autocomplete button').click();
+  await h.page.getByRole('option', { name: 'Select', exact: true }).click();
+  assert.equal(await input.inputValue(), 'Select');
+  await network.click();
+  await h.page.getByRole('option', { name: 'Mastercard', exact: true }).click();
+  assert.equal(await input.inputValue(), '');
+  await dialog.locator('p-autocomplete button').click();
+  await h.page.getByRole('option', { name: 'World Legend', exact: true }).waitFor();
+  await input.fill('Issuer-specific variant');
+  await input.press('Tab');
+  assert.equal(await input.inputValue(), 'Issuer-specific variant');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+});
+
+test('Wide screens keep account cards independent and use available width for Categories and Tips', async () => {
+  await h.page.setViewportSize({ width: 2240, height: 1050 });
+  try {
+    await h.go('/app/accounts');
+    const bank = h.page.getByRole('link', { name: 'Open Funding account transactions' });
+    const card = h.page.getByRole('link', { name: 'Open Test credit card transactions' });
+    await card.waitFor();
+    const [bankBox, cardBox] = await Promise.all([bank.boundingBox(), card.boundingBox()]);
+    assert.ok(bankBox && cardBox && bankBox.height < cardBox.height, 'Bank card keeps its natural height');
+    const utilization = card.locator('app-credit-utilization');
+    for (const label of ['Total limit', 'Limit left']) {
+      await utilization.getByText(label, { exact: true }).waitFor();
+    }
+    const utilizationBox = await utilization.boundingBox();
+    assert.ok(utilizationBox && utilizationBox.height < 110, 'Credit utilization stays compact');
+    await h.shot('accounts-layout');
+    await h.page.getByRole('button', { name: 'Table view', exact: true }).click();
+    const cardRow = h.page.getByRole('row').filter({ hasText: 'Test credit card' });
+    await cardRow.getByText('Visa', { exact: true }).waitFor();
+    await cardRow.getByText('Classic', { exact: true }).waitFor();
+
+    for (const [route, header] of [
+      ['/app/transaction-categories', 'Transaction categories'],
+      ['/app/tips', 'Tips & how-tos']
+    ]) {
+      await h.go(route);
+      const page = h.page.getByRole('heading', { name: header, exact: true }).locator('../..');
+      await page.waitFor();
+      const bounds = await page.boundingBox();
+      assert.ok(bounds && bounds.width > 1700, 'Page uses the available width on wide screens');
+      await h.shot(route.split('/').pop());
     }
   } finally {
     await h.page.setViewportSize({ width: 1280, height: 900 });
@@ -308,15 +373,30 @@ test('Dashboard: Indian grouping, compact tiles with full amount on hover, detai
 test('Category manager: tree with sub-categories and a sub-category button', async () => {
   await h.go('/app/transaction-categories');
   await h.page.getByText('Transaction categories').first().waitFor();
+  await h.page.getByRole('button', { name: /1 subcategory/ }).waitFor();
+  assert.equal(await h.page.getByText('Fuel', { exact: true }).count(), 0);
+  await h.page.getByRole('button', { name: /2 subcategories/ }).click();
+  await h.page.getByRole('button', { name: /1 subcategory/ }).click();
   await h.page.getByText('Fuel', { exact: true }).waitFor();          // tree rendered
   const t = await h.page.innerText('body');
   for (const s of ['Food', '2 sub', 'Grocery', 'Dining', 'Travel', 'Fuel', 'Rent']) assert.ok(t.includes(s), `missing ${s}`);
   assert.ok((await h.page.getByRole('button', { name: /Sub-category/ }).count()) >= 3);
+  await h.page.getByRole('textbox', { name: 'Search categories' }).fill('Fuel');
+  await h.page.getByText('Fuel', { exact: true }).waitFor();
+  assert.equal(await h.page.getByRole('heading', { name: 'Food', exact: true }).count(), 0);
+  await h.page.getByRole('button', { name: 'Clear search categories' }).click();
+  await h.page.getByRole('heading', { name: 'Food', exact: true }).waitFor();
+  assert.equal(await h.page.getByRole('textbox', { name: 'Search categories' }).inputValue(), '');
 });
 
 test('Tips page loads', async () => {
   await h.go('/app/tips');
   await h.page.getByRole('heading', { name: /Tips & how-tos/ }).waitFor();
+  await h.page.getByRole('heading', { name: 'Accounts', exact: true }).waitFor();
+  assert.equal(await h.page.getByRole('heading', { name: 'Transactions', exact: true }).count(), 0);
+  await h.page.getByRole('combobox', { name: 'Filter tips by topic' }).click();
+  await h.page.getByRole('option', { name: 'Transactions', exact: true }).click();
+  await h.page.getByText(/Deleted by mistake/).waitFor();
   assert.match(await h.page.innerText('body'), /Undo centre/);
 });
 

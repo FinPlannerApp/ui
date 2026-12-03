@@ -12,7 +12,6 @@ import { AdjustBalance } from '../adjust-balance/adjust-balance';
 import { NotificationService } from '../../../core/services/notification.service';
 import { BreadcrumbService } from '../../../core/layout/breadcrumb.service';
 import { Category, AccountCategory } from '../../categories/category';
-import { AutoMarqueeDirective } from '../../../shared/directives/auto-marquee.directive';
 import { firstValueFrom } from 'rxjs';
 
 export interface CategoryFilterOption {
@@ -22,7 +21,6 @@ export interface CategoryFilterOption {
 }
 
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
-import { StatCard } from '../../../shared/components/stat-card/stat-card';
 import { PayCcBill } from '../pay-cc-bill/pay-cc-bill';
 import { RecordCcBill } from '../record-cc-bill/record-cc-bill';
 import { AccountType } from '../../../core/models/account-type.model';
@@ -30,11 +28,13 @@ import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
 import { ACCOUNTS_TABS } from '../accounts-tabs';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { CreditUtilization } from '../credit-utilization';
+import { CardIdentity } from '../card-identity';
+import { SearchField } from '../../../shared/components/search-field/search-field';
 
 @Component({
   selector: 'app-accounts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, AutoMarqueeDirective, EmptyState, StatCard, CreditUtilization, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, EmptyState, CreditUtilization, CardIdentity, SearchField, ...sharedPrimeModules],
   templateUrl: './accounts-page.html',
   providers: [DialogService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -115,8 +115,6 @@ export class AccountsPage implements OnInit {
   });
 
   totalAccountsCount = computed(() => this.rawAccounts().length);
-  assetAccountsCount = computed(() => this.rawAccounts().filter(a => !this.isLiabilityAccount(a)).length);
-  liabilityAccountsCount = computed(() => this.rawAccounts().filter(a => this.isLiabilityAccount(a)).length);
 
   // Filtered & Sorted Accounts List
   filteredAccounts = computed(() => {
@@ -329,20 +327,6 @@ export class AccountsPage implements OnInit {
       return false;
     } catch {
       return true;
-    }
-  }
-
-  getBillCycleLabel(acc: Account): string {
-    const details = acc.creditCardDetails;
-    if (!details?.statementClosingDate) return 'Monthly Cycle';
-    try {
-      const d = new Date(details.statementClosingDate);
-      if (isNaN(d.getTime())) return 'Monthly Cycle';
-      const day = d.getDate();
-      const suffix = (day >= 11 && day <= 13) ? 'th' : ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'][day % 10];
-      return `Closes ${day}${suffix} monthly`;
-    } catch {
-      return 'Monthly Cycle';
     }
   }
 

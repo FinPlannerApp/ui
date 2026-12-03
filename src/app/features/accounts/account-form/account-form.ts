@@ -12,6 +12,7 @@ import { AccountState } from '../../../core/state/account-state.service';
 import { AccountType, InterestFrequency } from '../../../core/models/account-type.model';
 import { CategoryForm } from '../../categories/category-form/category-form';
 import { toDateOnlyString, fromDateOnlyString } from '../../../core/utils/date-utils';
+import { CARD_VARIANTS } from './card-networks';
 
 @Component({
   selector: 'app-account-form',
@@ -21,6 +22,14 @@ import { toDateOnlyString, fromDateOnlyString } from '../../../core/utils/date-u
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AccountForm {
+  readonly cardNetworks = Object.keys(CARD_VARIANTS);
+  readonly cardTierSuggestions = signal<string[]>([]);
+
+  searchCardTiers(network: string, query: string): void {
+    const term = query.trim().toLowerCase();
+    const variants = Object.hasOwn(CARD_VARIANTS, network) ? CARD_VARIANTS[network] : [];
+    this.cardTierSuggestions.set(variants.filter(tier => tier.toLowerCase().includes(term)));
+  }
   readonly AccountType = AccountType;
   @ViewChild('categorySelect') categorySelect?: Select;
 
@@ -92,7 +101,7 @@ export class AccountForm {
       // Credit Card fields
       creditLimit: [null],
       cardNetwork: [null],
-      cardTier: [null],
+      cardTier: [null, Validators.maxLength(64)],
       minimumDueAmount: [null],
       dueDate: [null],
       statementClosingDate: [null],
