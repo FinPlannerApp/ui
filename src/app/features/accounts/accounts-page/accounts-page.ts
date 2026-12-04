@@ -26,6 +26,15 @@ export type AccountScope = 'all' | 'bank' | 'card' | 'loan' | 'wallet' | 'invest
 export interface CashbackWalletSummary {
   paymentAppName: string;
   currentBalance: number;
+  rupeeValue: number;
+  walletType: number;
+  pointsToRupeeRatio: number;
+  expiryMode: number;
+  expiryDuration?: number | null;
+  status: number;
+  expiringIn30Days: number;
+  expiringIn7Days: number;
+  nextExpiryDate?: string | null;
 }
 
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -127,7 +136,8 @@ export class AccountsPage implements OnInit {
       if (scope === 'bank') return a.accountType === AccountType.Bank || (a.accountType == null && (catLower.includes('bank') || catLower.includes('savings') || catLower.includes('checking')));
       if (scope === 'card') return this.isCreditCard(a);
       if (scope === 'loan') return a.accountType === AccountType.Loan || catLower.includes('loan') || catLower.includes('mortgage') || catLower.includes('emi');
-      if (scope === 'wallet') return a.accountType === AccountType.Cash || catLower.includes('cash') || catLower.includes('wallet');
+      if (scope === 'wallet') return !this.isCreditCard(a) && !this.isLoanAccount(a) && a.accountType !== AccountType.Bank && a.accountType !== AccountType.Investment &&
+        (a.accountType === AccountType.Cash || catLower.includes('cash') || catLower.includes('wallet') || catLower.includes('upi') || catLower.includes('prepaid') || catLower.includes('pay'));
       if (scope === 'investment') return a.accountType === AccountType.Investment || catLower.includes('investment') || catLower.includes('stock') || catLower.includes('fund');
       return true;
     });
@@ -140,7 +150,7 @@ export class AccountsPage implements OnInit {
       const catFilter = this.selectedCategoryFilter().toLowerCase();
       if (!catFilter.includes('wallet') && !catFilter.includes('cash')) return [];
     }
-    let list = [...this.cashbackWallets()];
+    let list = this.cashbackWallets().filter(w => w.status !== 2);
     const query = this.searchTerm().trim().toLowerCase();
     if (query) {
       list = list.filter(w =>
@@ -252,7 +262,43 @@ export class AccountsPage implements OnInit {
     }
   }
 
+  selectedWallet = signal<CashbackWalletSummary | null>(null);
+  walletManageOpen = signal(false);
+  walletAdjustBalance = signal<number | null>(null);
+  walletSaving = signal(false);
+
+  openWalletManage(wallet: CashbackWalletSummary, ev?: Event): void {
+    ev?.stopPropagation();
+    this.selectedWallet.set(wallet);
+    this.walletAdjustBalance.set(wallet.currentBalance);
+    this.walletManageOpen.set(true);
+  }
+
+  async saveWalletAdjustment(): Promise<void> {
+    const w = this.selectedWallet();
+    const bal = this.walletAdjustBalance();
+    if (!w || bal === null || bal < 0 || this.walletSaving()) return;
+    this.walletSaving.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<number>('Accounts/payment-app-wallets/adjust', {
+        paymentAppName: w.paymentAppName,
+        balance: bal,
+        expectedBalance: w.currentBalance
+      }));
+      if (!res.isSuccess) throw new Error(res.error?.description || 'Could not update wallet balance.');
+      this.notificationService.showSuccess('Cashback wallet balance updated.');
+      this.walletManageOpen.set(false);
+      await this.loadCashbackWallets();
+    } catch (err: any) {
+      this.notificationService.showError(err?.message || 'Could not update wallet balance.');
+      await this.loadCashbackWallets();
+    } finally {
+      this.walletSaving.set(false);
+    }
+  }
+
   openCashbackWallets(): void {
+    this.walletManageOpen.set(false);
     this.router.navigate(['/app/cashback-wallets']);
   }
 

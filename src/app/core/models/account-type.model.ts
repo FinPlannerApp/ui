@@ -26,6 +26,9 @@ export enum LoanInterestType {
 export interface CreditCardDetails {
     cardNetwork?: string | null;
     cardTier?: string | null;
+    last4?: string | null;
+    expiryMonth?: number | null;
+    expiryYear?: number | null;
     creditLimit?: number | null;
     minimumDueAmount?: number | null;
     dueDate?: string | null;

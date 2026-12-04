@@ -96,6 +96,24 @@
           class="w-full"></p-inputNumber>
       </app-form-field>
     </div>
+    <div class="col-span-12 sm:col-span-4">
+      <app-form-field label="Last 4 Digits (optional)" inputId="cardLast4">
+        <input id="cardLast4" type="text" pInputText formControlName="cardLast4"
+          maxlength="4" placeholder="e.g. 4321" class="w-full" />
+      </app-form-field>
+    </div>
+    <div class="col-span-6 sm:col-span-4">
+      <app-form-field label="Expiry Month" inputId="cardExpiryMonth">
+        <p-select id="cardExpiryMonth" [options]="expiryMonthOptions" formControlName="cardExpiryMonth"
+          optionLabel="label" optionValue="value" [showClear]="true" placeholder="MM" appendTo="body" class="w-full"></p-select>
+      </app-form-field>
+    </div>
+    <div class="col-span-6 sm:col-span-4">
+      <app-form-field label="Expiry Year" inputId="cardExpiryYear">
+        <p-inputNumber id="cardExpiryYear" formControlName="cardExpiryYear" [useGrouping]="false"
+          [min]="2000" [max]="2100" placeholder="YYYY" class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
   </div>
   }
 

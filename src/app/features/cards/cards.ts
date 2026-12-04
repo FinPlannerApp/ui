@@ -41,6 +41,34 @@ export class Cards implements OnInit {
   failed = signal(false);
   readonly days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  creditCardMeta = computed(() => {
+    const now = new Date();
+    const map = new Map<number, { network: string | null; tier: string | null; last4: string | null; expiry: string | null; expiryStatus: 'expired' | 'soon' | 'ok' | null }>();
+    for (const a of this.accountState.accounts()) {
+      if (a.accountType !== AccountType.CreditCard || !a.creditCardDetails) continue;
+      const d = a.creditCardDetails;
+      const m = d.expiryMonth ?? null;
+      const y = d.expiryYear ?? null;
+      let expiryStatus: 'expired' | 'soon' | 'ok' | null = null;
+      if (m && y) {
+        const expEnd = new Date(y, m, 0, 23, 59, 59);
+        if (expEnd < now) expiryStatus = 'expired';
+        else {
+          const diffDays = (expEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+          expiryStatus = diffDays <= 90 ? 'soon' : 'ok';
+        }
+      }
+      map.set(a.id, {
+        network: d.cardNetwork ?? null,
+        tier: d.cardTier ?? null,
+        last4: d.last4 ?? null,
+        expiry: this.formatExpiry(m, y),
+        expiryStatus
+      });
+    }
+    return map;
+  });
+
   debitCards = computed<DebitCardView[]>(() => {
     const now = new Date();
     const views: DebitCardView[] = [];

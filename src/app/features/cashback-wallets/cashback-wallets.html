@@ -1,76 +1,235 @@
-<div class="p-4 sm:p-6 flex flex-col gap-4">
-  <div>
-    <h1 class="text-xl font-extrabold text-[var(--text-main)] m-0">Cashback Wallets</h1>
-    <p class="text-sm text-[var(--text-muted)] mt-1">
-      Indirect cashback earned through payment apps, and what's available to apply toward a future bill.
-    </p>
+<div class="p-2 sm:p-4 flex flex-col gap-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-extrabold text-[var(--text-main)] m-0">Cashback Wallet Manager</h1>
+      <p class="text-sm text-[var(--text-muted)] mt-1 mb-0">
+        Centralised tracker for cashback &amp; reward points across apps — prevent expiry, track rules, and optimise bill payments.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <p-button [label]="showArchived() ? 'Hide Archived' : 'Show Archived'" [outlined]="true" severity="secondary" size="small"
+        (onClick)="showArchived.set(!showArchived())"></p-button>
+      <p-button label="Add Wallet" icon="pi pi-plus" size="small" (onClick)="openAddWallet()"></p-button>
+    </div>
   </div>
 
-  @if (isLoading()) {
-    <div class="glass-card p-6 rounded-2xl text-center text-sm text-[var(--text-muted)]">
-      Loading…
+  <!-- Expiry Alert Banner -->
+  @if (expiringWallets().length > 0) {
+    <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-sm text-amber-200">
+        <i class="pi pi-exclamation-triangle text-amber-400"></i>
+        <span>
+          <strong>Expiry Alert:</strong>
+          @for (ew of expiringWallets(); track ew.paymentAppName; let last = $last) {
+            <span>{{ ew.paymentAppName }} ({{ ew.expiringIn30Days | number:'1.0-0' }}{{ ew.walletType === 1 ? ' pts' : ' ₹' }} in {{ daysUntil(ew.nextExpiryDate) }}d){{ last ? '' : ', ' }}</span>
+          }
+        </span>
+      </div>
     </div>
-  } @else if (wallets().length === 0) {
-    <div class="glass-card p-6 rounded-2xl text-center text-sm text-[var(--text-muted)]">
-      No indirect cashback recorded yet — this fills in once a credit card payment earns cashback through a payment app.
+  }
+
+  <!-- Overview KPIs -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div class="glass-card p-3.5 rounded-2xl border border-white/10">
+      <div class="text-xs text-[var(--text-muted)]">Available Value</div>
+      <div class="text-xl font-extrabold text-emerald-400 mt-0.5">{{ totalAcrossApps() | currency:'INR':'symbol':'1.2-2' }}</div>
+      <div class="text-[11px] text-[var(--text-muted)]">{{ activeWalletsCount() }} active wallets</div>
     </div>
-  } @else {
-    <div class="glass-card p-4 rounded-2xl border border-white/10 flex items-center justify-between">
-      <span class="text-sm text-[var(--text-muted)] font-medium">Total across all apps</span>
-      <span class="text-xl font-extrabold text-emerald-400">
-        {{ totalAcrossApps() | currency:'INR':'symbol':'1.2-2' }}
-      </span>
+    <div class="glass-card p-3.5 rounded-2xl border border-white/10">
+      <div class="text-xs text-[var(--text-muted)]">Earned This Month</div>
+      <div class="text-xl font-extrabold text-[var(--text-main)] mt-0.5">{{ totalEarnedThisMonth() | currency:'INR':'symbol':'1.0-0' }}</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border border-white/10">
+      <div class="text-xs text-[var(--text-muted)]">Used This Month</div>
+      <div class="text-xl font-extrabold text-sky-400 mt-0.5">{{ totalUsedThisMonth() | currency:'INR':'symbol':'1.0-0' }}</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border border-white/10">
+      <div class="text-xs text-[var(--text-muted)]">Expiring in 30d</div>
+      <div class="text-xl font-extrabold text-amber-400 mt-0.5">{{ totalExpiring30d() | currency:'INR':'symbol':'1.0-0' }}</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border border-white/10 col-span-2 md:col-span-1">
+      <div class="text-xs text-[var(--text-muted)]">Lifetime Expired</div>
+      <div class="text-xl font-extrabold text-rose-400 mt-0.5">{{ totalExpiredLifetime() | currency:'INR':'symbol':'1.0-0' }}</div>
+    </div>
+  </div>
+
+  <!-- Smart Bill Payment Optimiser -->
+  <div class="glass-card p-4 rounded-2xl border border-white/10 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-[var(--text-main)] m-0 flex items-center gap-2">
+          <i class="pi pi-sparkles text-emerald-400"></i>
+          <span>Smart Bill Payment Calculator</span>
+        </h2>
+        <p class="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+          Compare eligible wallets based on balance, expiry urgency, redemption caps, fees, and expected new cashback.
+        </p>
+      </div>
     </div>
 
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+      <div class="flex flex-col gap-1">
+        <label for="opt-amt" class="text-xs text-[var(--text-muted)] font-semibold">Bill Amount (₹)</label>
+        <p-inputNumber inputId="opt-amt" [ngModel]="optBillAmount()" (ngModelChange)="optBillAmount.set($event)"
+          mode="currency" currency="INR" locale="en-IN" [min]="1" class="w-full" styleClass="w-full"></p-inputNumber>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="opt-cat" class="text-xs text-[var(--text-muted)] font-semibold">Bill Category (optional)</label>
+        <input id="opt-cat" type="text" pInputText [ngModel]="optCategory()" (ngModelChange)="optCategory.set($event)"
+          placeholder="e.g. Credit Card, Electricity" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="opt-mode" class="text-xs text-[var(--text-muted)] font-semibold">Optimise For</label>
+        <p-select inputId="opt-mode" [options]="optimiserModeOptions" [ngModel]="optMode()"
+          (ngModelChange)="optMode.set($event); runOptimiser()" optionLabel="label" optionValue="value"
+          appendTo="body" class="w-full" styleClass="w-full"></p-select>
+      </div>
+      <p-button label="Calculate Best Wallet" icon="pi pi-calculator" [loading]="optLoading()" (onClick)="runOptimiser()"></p-button>
+    </div>
+
+    @if (recommendations().length > 0) {
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-1">
+        @for (r of recommendations().slice(0, 3); track r.paymentAppName; let idx = $index) {
+          <div class="p-3.5 rounded-2xl border flex flex-col gap-2"
+               [ngClass]="idx === 0 && r.isEligible ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-[var(--surface-border)] bg-[var(--surface)]'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-[var(--text-main)] truncate">{{ r.paymentAppName }}</span>
+              @if (idx === 0 && r.isEligible) {
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Best Choice</span>
+              } @else if (!r.isEligible) {
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300">Not Eligible</span>
+              }
+            </div>
+            <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap gap-2">
+              <span>Balance: {{ r.availableRupeeValue | currency:'INR':'symbol':'1.0-0' }}</span>
+              @if (r.daysUntilExpiry !== null && r.daysUntilExpiry !== undefined) {
+                <span class="text-amber-300">· Exp in {{ r.daysUntilExpiry }}d</span>
+              }
+            </div>
+            @if (r.eligibilityNote) {
+              <div class="text-xs text-rose-300">{{ r.eligibilityNote }}</div>
+            } @else {
+              <div class="grid grid-cols-2 gap-1.5 text-xs pt-2 border-t border-[var(--surface-border)]">
+                <span class="text-[var(--text-muted)]">Cashback usable</span>
+                <span class="text-right font-bold text-emerald-400">{{ r.cashbackUsable | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">New cashback</span>
+                <span class="text-right font-semibold">{{ r.expectedNewCashback | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">Convenience fee</span>
+                <span class="text-right">{{ r.convenienceFee | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)] font-semibold">Pay from pocket</span>
+                <span class="text-right font-extrabold text-[var(--text-main)]">{{ r.payFromPocket | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">Net benefit</span>
+                <span class="text-right font-bold text-sky-400">{{ r.netBenefit | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Wallets List -->
+  @if (isLoading()) {
+    <div class="glass-card p-6 rounded-2xl text-center text-sm text-[var(--text-muted)]">Loading…</div>
+  } @else if (filteredWallets().length === 0) {
+    <div class="glass-card p-6 rounded-2xl text-center text-sm text-[var(--text-muted)]">
+      No cashback wallets yet — click <strong>Add Wallet</strong> or record indirect cashback on a credit card payment.
+    </div>
+  } @else {
     <div class="flex flex-col gap-3">
       @for (wallet of visibleWallets(); track wallet.paymentAppName) {
         <div class="glass-card rounded-2xl border border-white/10 overflow-hidden">
-          <button type="button" (click)="toggleExpanded(wallet.paymentAppName)"
-                  class="w-full p-4 flex items-center justify-between cursor-pointer bg-transparent border-none text-left">
-            <div class="flex flex-col gap-0.5">
-              <span class="font-bold text-[var(--text-main)]">{{ wallet.paymentAppName }}</span>
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" (click)="toggleExpanded(wallet.paymentAppName)"
+                    class="flex-1 min-w-0 flex items-center justify-between gap-3 cursor-pointer bg-transparent border-none text-left p-0">
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-base text-[var(--text-main)] truncate">{{ wallet.paymentAppName }}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-[var(--surface-border)] text-[var(--text-muted)]">
+                    {{ wallet.walletType === 1 ? 'Points' : wallet.walletType === 2 ? 'Promo' : 'Cash' }}
+                  </span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-300">
+                    {{ expiryLabel(wallet) }}
+                  </span>
+                  @if (wallet.status === 2) {
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-500/20 text-zinc-300">Archived</span>
+                  }
+                </div>
+                <div class="text-xs text-[var(--text-muted)] flex flex-wrap gap-2">
+                  @if (wallet.walletType === 1) {
+                    <span>{{ wallet.currentBalance | number:'1.0-2' }} pts (1 pt = ₹{{ wallet.pointsToRupeeRatio }})</span>
+                  }
+                  @if (wallet.expiringIn30Days > 0) {
+                    <span class="text-amber-300 font-semibold">
+                      {{ wallet.expiringIn30Days | number:'1.0-0' }} expiring in {{ daysUntil(wallet.nextExpiryDate) }}d
+                    </span>
+                  }
+                  @if (wallet.eligibleCategories) {
+                    <span>· For: {{ wallet.eligibleCategories }}</span>
+                  }
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-lg font-extrabold text-emerald-400">
+                  {{ wallet.rupeeValue | currency:'INR':'symbol':'1.2-2' }}
+                </span>
+                <i class="pi text-xs text-[var(--text-muted)]"
+                   [class.pi-chevron-down]="expandedApp() === wallet.paymentAppName"
+                   [class.pi-chevron-right]="expandedApp() !== wallet.paymentAppName"></i>
+              </div>
+            </button>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <p-button icon="pi pi-plus-circle" [text]="true" [rounded]="true" size="small" pTooltip="Record Earned / Used"
+                (onClick)="openRecordTx(wallet)"></p-button>
+              <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" pTooltip="Edit Wallet Rules & Expiry"
+                (onClick)="openEditWallet(wallet)"></p-button>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-lg font-extrabold text-emerald-400">
-                {{ wallet.currentBalance | currency:'INR':'symbol':'1.2-2' }}
-              </span>
-              <i class="pi text-xs text-[var(--text-muted)]"
-                 [class.pi-chevron-down]="expandedApp() === wallet.paymentAppName"
-                 [class.pi-chevron-right]="expandedApp() !== wallet.paymentAppName"></i>
-            </div>
-          </button>
+          </div>
 
           @if (expandedApp() === wallet.paymentAppName) {
-            <div class="px-4 pb-4 flex flex-col gap-1.5 border-t border-white/5 pt-3">
+            <div class="px-4 pb-4 flex flex-col gap-2 border-t border-white/5 pt-3">
               @if (editing()?.paymentAppName === wallet.paymentAppName) {
                 <form class="cluster" (ngSubmit)="saveBalance()">
                   <div>
-                    <label for="wallet-balance" class="block text-sm text-muted">Corrected wallet balance</label>
-                    <p-inputnumber inputId="wallet-balance" name="balance" mode="currency" currency="INR"
-                      [ngModel]="balance()" (ngModelChange)="balance.set($event)" [min]="0" />
+                    <label for="wallet-balance" class="block text-sm text-muted">
+                      Corrected {{ wallet.walletType === 1 ? 'points' : 'balance (₹)' }}
+                    </label>
+                    <p-inputnumber inputId="wallet-balance" name="balance" [ngModel]="balance()"
+                      (ngModelChange)="balance.set($event)" [min]="0" [maxFractionDigits]="2" />
                   </div>
                   <p-button label="Cancel" severity="secondary" [disabled]="saving()" (onClick)="editing.set(null)" />
                   <p-button label="Save balance" type="submit" [loading]="saving()" [disabled]="balance() === null" />
                 </form>
               } @else {
-                <p-button label="Adjust balance" icon="pi pi-pencil" [text]="true" (onClick)="edit(wallet)" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <p-button label="Adjust balance" icon="pi pi-pencil" [text]="true" size="small" (onClick)="edit(wallet)" />
+                  <p-button label="Record activity" icon="pi pi-plus" [text]="true" size="small" (onClick)="openRecordTx(wallet)" />
+                </div>
               }
+
               @if (historyLoading()) { <p class="text-sm text-muted">Loading history…</p> }
               @for (entry of history()?.data ?? []; track entry.id) {
-                <div class="flex items-center justify-between text-xs py-1.5 border-b border-white/5 last:border-0">
-                  <div class="flex flex-col gap-0.5">
-                    <span [class.text-emerald-400]="entry.type === 'Earned'"
+                <div class="flex items-center justify-between text-xs py-1.5 border-b border-white/5 last:border-0 gap-2">
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="font-semibold truncate"
+                          [class.text-emerald-400]="entry.type === 'Earned' || entry.type === 'Refund'"
                           [class.text-amber-400]="entry.type === 'Applied'"
-                          class="font-semibold">
-                      {{ entry.creditCardPaymentId == null ? 'Balance adjustment' : entry.type === 'Earned' ? 'Earned' : 'Applied as discount' }}
+                          [class.text-rose-400]="entry.type === 'Expired' || entry.type === 'Reversal'">
+                      {{ entry.source || (entry.creditCardPaymentId == null ? entry.type : entry.type === 'Earned' ? 'Card payment cashback' : 'Applied as discount') }}
                     </span>
                     <span class="text-[10px] text-[var(--text-muted)]">
                       {{ entry.date | date:'MMM d, y' }}
+                      @if (entry.expiresAt) { · Exp {{ entry.expiresAt | date:'MMM d, y' }} }
+                      @if (entry.notes) { · {{ entry.notes }} }
                     </span>
                   </div>
-                  <span class="font-bold" [class.text-emerald-400]="entry.type === 'Earned'"
-                        [class.text-amber-400]="entry.type === 'Applied'">
-                    {{ entry.type === 'Earned' ? '+' : '−' }}{{ entry.amount | currency:'INR':'symbol':'1.2-2' }}
+                  <span class="font-bold shrink-0"
+                        [class.text-emerald-400]="entry.type === 'Earned' || entry.type === 'Refund'"
+                        [class.text-amber-400]="entry.type === 'Applied'"
+                        [class.text-rose-400]="entry.type === 'Expired' || entry.type === 'Reversal'">
+                    {{ (entry.type === 'Earned' || entry.type === 'Refund') ? '+' : '−' }}{{ entry.amount | number:'1.0-2' }}{{ wallet.walletType === 1 ? ' pts' : ' ₹' }}
                   </span>
                 </div>
               }
@@ -85,9 +244,117 @@
         </div>
       }
     </div>
-    @if (wallets().length > 10) {
-      <p-paginator [first]="walletOffset()" [rows]="10" [totalRecords]="wallets().length"
+    @if (filteredWallets().length > 10) {
+      <p-paginator [first]="walletOffset()" [rows]="10" [totalRecords]="filteredWallets().length"
         (onPageChange)="walletOffset.set($event.first ?? 0)" />
     }
   }
 </div>
+
+<!-- Add / Edit Wallet Profile Dialog -->
+<p-dialog [header]="profileForm.originalPaymentAppName ? 'Edit Wallet' : 'Add Cashback Wallet'"
+          [visible]="profileDialogOpen()" (visibleChange)="profileDialogOpen.set($event)"
+          [modal]="true" [style]="{ width: '34rem', maxWidth: '94vw' }" [draggable]="false" appendTo="body">
+  <form class="grid grid-cols-12 gap-3" (ngSubmit)="saveProfile()">
+    <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Platform / Wallet Name</label>
+      <input type="text" pInputText [(ngModel)]="profileForm.paymentAppName" name="appName" placeholder="e.g. CRED, Innopay" required class="w-full" />
+    </div>
+    <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Wallet Type</label>
+      <p-select [options]="walletTypeOptions" [(ngModel)]="profileForm.walletType" name="walletType"
+        optionLabel="label" optionValue="value" appendTo="body" class="w-full" styleClass="w-full"></p-select>
+    </div>
+    @if (profileForm.walletType === 1) {
+      <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+        <label class="text-xs font-semibold">1 Point = ₹ Value</label>
+        <p-inputNumber [(ngModel)]="profileForm.pointsToRupeeRatio" name="ratio" [min]="0.0001" [maxFractionDigits]="4" class="w-full" styleClass="w-full"></p-inputNumber>
+      </div>
+    }
+    @if (!profileForm.originalPaymentAppName) {
+      <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+        <label class="text-xs font-semibold">Opening Balance ({{ profileForm.walletType === 1 ? 'Points' : '₹' }})</label>
+        <p-inputNumber [(ngModel)]="profileForm.initialBalance" name="initBal" [min]="0" [maxFractionDigits]="2" class="w-full" styleClass="w-full"></p-inputNumber>
+      </div>
+    }
+    <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Expiry Policy</label>
+      <p-select [options]="expiryModeOptions" [(ngModel)]="profileForm.expiryMode" name="expMode"
+        optionLabel="label" optionValue="value" appendTo="body" class="w-full" styleClass="w-full"></p-select>
+    </div>
+    @if (profileForm.expiryMode === 1 || profileForm.expiryMode === 2 || profileForm.expiryMode === 3) {
+      <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+        <label class="text-xs font-semibold">Expiry Duration ({{ profileForm.expiryMode === 1 ? 'Days' : profileForm.expiryMode === 2 ? 'Months' : 'Years' }})</label>
+        <p-inputNumber [(ngModel)]="profileForm.expiryDuration" name="expDur" [min]="1" [useGrouping]="false" class="w-full" styleClass="w-full"></p-inputNumber>
+      </div>
+    }
+    <div class="col-span-12 sm:col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Status</label>
+      <p-select [options]="statusOptions" [(ngModel)]="profileForm.status" name="status"
+        optionLabel="label" optionValue="value" appendTo="body" class="w-full" styleClass="w-full"></p-select>
+    </div>
+    <div class="col-span-6 sm:col-span-4 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Min Bill (₹)</label>
+      <p-inputNumber [(ngModel)]="profileForm.minBillAmount" name="minBill" [min]="0" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="col-span-6 sm:col-span-4 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Max Redeem (₹)</label>
+      <p-inputNumber [(ngModel)]="profileForm.maxRedemptionAmount" name="maxRed" [min]="0" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="col-span-6 sm:col-span-4 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Max Redeem (%)</label>
+      <p-inputNumber [(ngModel)]="profileForm.maxRedemptionPercent" name="maxPct" [min]="0" [max]="100" suffix="%" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Convenience Fee (₹)</label>
+      <p-inputNumber [(ngModel)]="profileForm.convenienceFee" name="fee" [min]="0" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="col-span-6 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Expected New Cashback (%)</label>
+      <p-inputNumber [(ngModel)]="profileForm.expectedNewCashbackPercent" name="expNew" [min]="0" [max]="100" suffix="%" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="col-span-12 flex flex-col gap-1">
+      <label class="text-xs font-semibold">Eligible Categories (comma-separated, optional)</label>
+      <input type="text" pInputText [(ngModel)]="profileForm.eligibleCategories" name="cats" placeholder="e.g. Credit Card, Electricity, Broadband" class="w-full" />
+    </div>
+    <div class="col-span-12 flex justify-end gap-2 pt-2 border-t border-[var(--surface-border)]">
+      <p-button type="button" label="Cancel" severity="secondary" [text]="true" (onClick)="profileDialogOpen.set(false)"></p-button>
+      <p-button type="submit" label="Save Wallet" icon="pi pi-check" [loading]="profileSaving()" [disabled]="!profileForm.paymentAppName.trim()"></p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Record Wallet Transaction Dialog -->
+<p-dialog [header]="'Record Activity — ' + txForm.paymentAppName"
+          [visible]="txDialogOpen()" (visibleChange)="txDialogOpen.set($event)"
+          [modal]="true" [style]="{ width: '28rem', maxWidth: '94vw' }" [draggable]="false" appendTo="body">
+  <form class="flex flex-col gap-3" (ngSubmit)="saveTransaction()">
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-semibold">Transaction Type</label>
+      <p-select [options]="txTypeOptions" [(ngModel)]="txForm.type" name="txType"
+        optionLabel="label" optionValue="value" appendTo="body" class="w-full" styleClass="w-full"></p-select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-semibold">Amount / Points</label>
+      <p-inputNumber [(ngModel)]="txForm.amount" name="txAmt" [min]="0.01" [maxFractionDigits]="2" class="w-full" styleClass="w-full"></p-inputNumber>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-semibold">Source / Purpose (optional)</label>
+      <input type="text" pInputText [(ngModel)]="txForm.source" name="txSrc" placeholder="e.g. Electricity bill, Referral, Offer" class="w-full" />
+    </div>
+    @if (txForm.type === 0) {
+      <div class="flex flex-col gap-1">
+        <label class="text-xs font-semibold">Custom Expiry Date (optional, overrides wallet rule)</label>
+        <p-datepicker [(ngModel)]="txForm.expiresAt" name="txExp" [showIcon]="true" appendTo="body" class="w-full" styleClass="w-full"></p-datepicker>
+      </div>
+    }
+    <div class="flex flex-col gap-1">
+      <label class="text-xs font-semibold">Notes (optional)</label>
+      <input type="text" pInputText [(ngModel)]="txForm.notes" name="txNotes" maxlength="300" class="w-full" />
+    </div>
+    <div class="flex justify-end gap-2 pt-2 border-t border-[var(--surface-border)]">
+      <p-button type="button" label="Cancel" severity="secondary" [text]="true" (onClick)="txDialogOpen.set(false)"></p-button>
+      <p-button type="submit" label="Record" icon="pi pi-check" [loading]="txSaving()" [disabled]="!txForm.amount || txForm.amount <= 0"></p-button>
+    </div>
+  </form>
+</p-dialog>
