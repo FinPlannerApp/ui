@@ -9,13 +9,123 @@ export interface PayoffResult {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Standard EMI for a principal, yearly rate and number of months. */
+/** Standard EMI for a principal, yearly rate and number of months (reducing balance). */
 export function emi(principal: number, annualRate: number, months: number): number {
   if (principal <= 0 || months <= 0) return 0;
   const r = annualRate / 1200;
   if (r === 0) return round2(principal / months);
   const f = Math.pow(1 + r, months);
   return round2(principal * r * f / (f - 1));
+}
+
+/** Flat-rate EMI where interest is charged on the original principal for the full tenure. */
+export function flatRateEmi(principal: number, annualRate: number, months: number): number {
+  if (principal <= 0 || months <= 0) return 0;
+  const totalInterest = principal * (annualRate / 100) * (months / 12);
+  return round2((principal + totalInterest) / months);
+}
+
+export interface LoanProgressSummary {
+  outstandingPrincipal: number;
+  originalPrincipal: number;
+  remainingInterest: number;
+  monthsLeft: number | null;
+  percentPaidOff: number;
+  monthlyEmi: number;
+  elapsedMonths: number;
+  isFlatRate: boolean;
+}
+
+/**
+ * Computes current outstanding principal, remaining interest, and EMIs left from LoanDetails
+ * (using reducing-balance or flat-rate amortization since startDate, or recordedBalance fallback).
+ */
+export function loanProgress(opts: {
+  principal?: number | null;
+  annualRate?: number | null;
+  emiAmount?: number | null;
+  tenureMonths?: number | null;
+  startDate?: string | null;
+  interestType?: number | null;
+  recordedBalance?: number | null;
+}): LoanProgressSummary | null {
+  const recorded = Math.abs(opts.recordedBalance ?? 0);
+  const orig = opts.principal && opts.principal > 0 ? opts.principal : recorded;
+  if (orig <= 0) return null;
+
+  const rate = opts.annualRate ?? 0;
+  const tenure = opts.tenureMonths ?? 0;
+  const isFlat = opts.interestType === 1;
+  const monthlyEmi = opts.emiAmount && opts.emiAmount > 0
+    ? opts.emiAmount
+    : (tenure > 0 ? (isFlat ? flatRateEmi(orig, rate, tenure) : emi(orig, rate, tenure)) : 0);
+
+  let elapsed = 0;
+  let hasStart = false;
+  if (opts.startDate) {
+    const start = new Date(opts.startDate);
+    if (!isNaN(start.getTime())) {
+      hasStart = true;
+      const now = new Date();
+      elapsed = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+      if (now.getDate() < start.getDate()) elapsed--;
+      elapsed = Math.max(0, tenure > 0 ? Math.min(elapsed, tenure) : elapsed);
+    }
+  }
+
+  let outstandingPrincipal = orig;
+  let remainingInterest = 0;
+  let monthsLeft: number | null = tenure > 0 ? tenure : null;
+
+  if (hasStart) {
+    if (isFlat) {
+      const totalInterest = tenure > 0 ? orig * (rate / 100) * (tenure / 12) : 0;
+      const principalPerMonth = tenure > 0 ? orig / tenure : 0;
+      outstandingPrincipal = round2(Math.max(0, orig - principalPerMonth * elapsed));
+      monthsLeft = tenure > 0 ? Math.max(0, tenure - elapsed) : null;
+      remainingInterest = tenure > 0 && monthsLeft !== null ? round2(Math.max(0, totalInterest * (monthsLeft / tenure))) : 0;
+    } else {
+      let b = orig;
+      const r = rate / 1200;
+      for (let m = 0; m < elapsed && b > 0; m++) {
+        const i = b * r;
+        const pPaid = Math.min(b, Math.max(0, monthlyEmi - i));
+        b = Math.max(0, b - pPaid);
+      }
+      outstandingPrincipal = round2(b);
+      if (monthlyEmi > 0) {
+        const res = payoff(outstandingPrincipal, rate, monthlyEmi);
+        monthsLeft = res.months;
+        remainingInterest = res.totalInterest;
+      }
+    }
+  } else {
+    outstandingPrincipal = round2(recorded > 0 ? recorded : orig);
+    if (isFlat && tenure > 0) {
+      const ratio = orig > 0 ? outstandingPrincipal / orig : 0;
+      monthsLeft = Math.max(0, Math.round(tenure * ratio));
+      remainingInterest = round2(orig * (rate / 100) * (tenure / 12) * ratio);
+    } else if (monthlyEmi > 0) {
+      const res = payoff(outstandingPrincipal, rate, monthlyEmi);
+      monthsLeft = res.months;
+      remainingInterest = res.totalInterest;
+    }
+  }
+
+  const percentPaidOff = orig > 0
+    ? Math.min(100, Math.max(0, Math.round(((orig - outstandingPrincipal) / orig) * 100)))
+    : 0;
+
+  return {
+    outstandingPrincipal,
+    originalPrincipal: round2(orig),
+    remainingInterest,
+    monthsLeft,
+    percentPaidOff,
+    monthlyEmi: round2(monthlyEmi),
+    elapsedMonths: elapsed,
+    isFlatRate: isFlat
+  };
 }
 
 /** Month-by-month payoff with a fixed monthly payment (interest charged on the opening balance each month). */

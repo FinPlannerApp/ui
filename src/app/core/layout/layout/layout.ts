@@ -93,7 +93,7 @@ export class Layout {
           { label: 'Budgets', icon: 'pi pi-chart-pie', routerLink: '/app/budgets', command: () => { this.sidebarVisible = false; } },
           { label: 'Goals', icon: 'pi pi-flag-fill', routerLink: '/app/goals', command: () => { this.sidebarVisible = false; } },
           { label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar', routerLink: '/app/investments', command: () => { this.sidebarVisible = false; } },
-          { label: 'Card Rewards & Bills', icon: 'pi pi-credit-card', routerLink: '/app/cards', command: () => { this.sidebarVisible = false; } },
+          { label: 'All Cards (Credit & Debit)', icon: 'pi pi-credit-card', routerLink: '/app/cards', command: () => { this.sidebarVisible = false; } },
           { label: 'Cashback Wallets', icon: 'pi pi-gift', routerLink: '/app/cashback-wallets', command: () => { this.sidebarVisible = false; } },
         ],
       },

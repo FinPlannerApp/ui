@@ -18,6 +18,11 @@ export enum InterestFrequency {
     HalfYearly = 4
 }
 
+export enum LoanInterestType {
+    ReducingBalance = 0,
+    FlatRate = 1
+}
+
 export interface CreditCardDetails {
     cardNetwork?: string | null;
     cardTier?: string | null;
@@ -43,6 +48,10 @@ export interface LoanDetails {
     tenureMonths?: number | null;
     nextEmiDueDate?: string | null;
     startDate?: string | null;
+    designatedPayingAccountId?: number | null;
+    interestType?: LoanInterestType | null;
+    prepaymentChargePercent?: number | null;
+    foreclosureChargePercent?: number | null;
 }
 
 export interface BankAccountDetails {
@@ -51,4 +60,14 @@ export interface BankAccountDetails {
     minimumBalance?: number | null;
     interestCreditDay?: number | null;
     autoPostInterest?: boolean;
+}
+
+export interface DebitCard {
+    id?: number;
+    label?: string | null;
+    cardNetwork?: string | null;
+    cardTier?: string | null;
+    last4?: string | null;
+    expiryMonth?: number | null;
+    expiryYear?: number | null;
 }

@@ -3,7 +3,7 @@ import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AccountState } from '../../../core/state/account-state.service';
 import { AccountType } from '../../../core/models/account-type.model';
-import { cardMinimum, emi, minimumOnlyPayoff, payoff, yearsMonths } from '../../../core/utils/debt-math';
+import { cardMinimum, emi, flatRateEmi, loanProgress, minimumOnlyPayoff, payoff, yearsMonths } from '../../../core/utils/debt-math';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
 import { ACCOUNTS_TABS } from '../accounts-tabs';
@@ -54,11 +54,23 @@ export class WhatIfPage implements OnInit {
     const a: any = this.loans().find((x: any) => x.id === id);
     if (!a) return;
     const d = a.loanDetails ?? {};
-    const out = Math.abs(a.balance ?? 0) || d.principalAmount || 0;
+    const prog = loanProgress({
+      principal: d.principalAmount,
+      annualRate: d.interestRate,
+      emiAmount: d.emiAmount,
+      tenureMonths: d.tenureMonths,
+      startDate: d.startDate,
+      interestType: d.interestType,
+      recordedBalance: a.balance
+    });
+    const out = prog?.outstandingPrincipal ?? (Math.abs(a.balance ?? 0) || d.principalAmount || 0);
     this.loanOutstanding.set(out);
     this.loanRate.set(d.interestRate ?? 10);
-    this.loanEmi.set(d.emiAmount ?? emi(out, d.interestRate ?? 10, d.tenureMonths ?? 120));
-    this.loanMonthsLeft.set(d.tenureMonths ?? 120);
+    const defaultEmi = d.interestType === 1
+      ? flatRateEmi(d.principalAmount || out, d.interestRate ?? 10, d.tenureMonths ?? 120)
+      : emi(d.principalAmount || out, d.interestRate ?? 10, d.tenureMonths ?? 120);
+    this.loanEmi.set(d.emiAmount ?? defaultEmi);
+    this.loanMonthsLeft.set(prog?.monthsLeft ?? d.tenureMonths ?? 120);
   }
 
   pickCard(id: number | null): void {

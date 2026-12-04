@@ -31,7 +31,8 @@ export interface CashbackWalletSummary {
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { PayCcBill } from '../pay-cc-bill/pay-cc-bill';
 import { RecordCcBill } from '../record-cc-bill/record-cc-bill';
-import { AccountType } from '../../../core/models/account-type.model';
+import { AccountType, DebitCard, LoanInterestType } from '../../../core/models/account-type.model';
+import { loanProgress, LoanProgressSummary, yearsMonths } from '../../../core/utils/debt-math';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
 import { ACCOUNTS_TABS } from '../accounts-tabs';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
@@ -60,6 +61,8 @@ export class AccountsPage implements OnInit {
 
   // State & Filter Signals
   readonly tabs = ACCOUNTS_TABS;
+  readonly ym = yearsMonths;
+  readonly LoanInterestType = LoanInterestType;
   private userSettings = inject(UserSettingsService);
   /** From Account settings → Hide balances; the eye button reveals temporarily. */
   hideBalancesSetting = signal(false);
@@ -270,6 +273,40 @@ export class AccountsPage implements OnInit {
       this.loadCashbackWallets(),
       this.accountState.refresh()
     ]);
+  }
+
+  isLoanAccount(acc: Account): boolean {
+    if (acc.accountType === AccountType.Loan || acc.loanDetails != null) return true;
+    const catLower = (acc.accountCategoryName || '').toLowerCase();
+    return catLower.includes('loan') || catLower.includes('mortgage') || catLower.includes('emi');
+  }
+
+  getLoanSummary(acc: Account): LoanProgressSummary | null {
+    const d = acc.loanDetails;
+    if (!d) return null;
+    return loanProgress({
+      principal: d.principalAmount,
+      annualRate: d.interestRate,
+      emiAmount: d.emiAmount,
+      tenureMonths: d.tenureMonths,
+      startDate: d.startDate,
+      interestType: d.interestType ?? LoanInterestType.ReducingBalance,
+      recordedBalance: acc.balance
+    });
+  }
+
+  debitCardExpiryStatus(card: DebitCard): 'expired' | 'soon' | 'ok' | null {
+    if (!card?.expiryMonth || !card?.expiryYear) return null;
+    const expEnd = new Date(card.expiryYear, card.expiryMonth, 0, 23, 59, 59);
+    const now = new Date();
+    if (expEnd < now) return 'expired';
+    const diffDays = (expEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+    return diffDays <= 90 ? 'soon' : 'ok';
+  }
+
+  formatDebitExpiry(m?: number | null, y?: number | null): string | null {
+    if (!m || !y) return null;
+    return `${String(m).padStart(2, '0')}/${y}`;
   }
 
   isLiabilityAccount(acc: Account): boolean {

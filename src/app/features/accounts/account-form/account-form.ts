@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal, computed, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Select } from 'primeng/select';
 import { AccountCategory, Category } from '../../categories/category';
@@ -9,7 +9,8 @@ import { ValidationService } from '../../../core/services/validation.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { FormField } from '../../../shared/components/form-field/form-field';
 import { AccountState } from '../../../core/state/account-state.service';
-import { AccountType, InterestFrequency } from '../../../core/models/account-type.model';
+import { AccountType, InterestFrequency, LoanInterestType } from '../../../core/models/account-type.model';
+import { emi, flatRateEmi } from '../../../core/utils/debt-math';
 import { CategoryForm } from '../../categories/category-form/category-form';
 import { toDateOnlyString, fromDateOnlyString } from '../../../core/utils/date-utils';
 import { CARD_VARIANTS } from './card-networks';
@@ -116,13 +117,17 @@ export class AccountForm {
       nextEmiDueDate: [null],
       loanStartDate: [null],
       designatedPayingAccountId: [null],
+      loanInterestType: [LoanInterestType.ReducingBalance],
+      prepaymentChargePercent: [null],
+      foreclosureChargePercent: [null],
 
       // Bank fields
       bankInterestRate: [null],
       interestFrequency: [null],
       minimumBalance: [null],
       interestCreditDay: [null],
-      autoPostInterest: [false]
+      autoPostInterest: [false],
+      debitCards: this.fb.array([])
     });
 
     this.accountForm.get('accountCategoryId')?.valueChanges.subscribe((value) => {
@@ -130,6 +135,54 @@ export class AccountForm {
       this.updateBalanceValidator();
       this.accountForm.updateValueAndValidity();
     });
+  }
+
+  readonly loanInterestTypeOptions = [
+    { label: 'Reducing Balance (Standard)', value: LoanInterestType.ReducingBalance },
+    { label: 'Flat Rate', value: LoanInterestType.FlatRate }
+  ];
+
+  readonly expiryMonthOptions = [
+    { label: '01 - Jan', value: 1 }, { label: '02 - Feb', value: 2 }, { label: '03 - Mar', value: 3 },
+    { label: '04 - Apr', value: 4 }, { label: '05 - May', value: 5 }, { label: '06 - Jun', value: 6 },
+    { label: '07 - Jul', value: 7 }, { label: '08 - Aug', value: 8 }, { label: '09 - Sep', value: 9 },
+    { label: '10 - Oct', value: 10 }, { label: '11 - Nov', value: 11 }, { label: '12 - Dec', value: 12 }
+  ];
+
+  calculateLoanEmi(): void {
+    const raw = this.accountForm.getRawValue();
+    const p = Number(raw.principalAmount ?? 0);
+    const r = Number(raw.loanInterestRate ?? 0);
+    const m = Number(raw.tenureMonths ?? 0);
+    if (p <= 0 || m <= 0) return;
+    const calculated = raw.loanInterestType === LoanInterestType.FlatRate
+      ? flatRateEmi(p, r, m)
+      : emi(p, r, m);
+    this.accountForm.get('emiAmount')?.setValue(calculated);
+  }
+
+  get debitCardsArray(): FormArray {
+    return this.accountForm.get('debitCards') as FormArray;
+  }
+
+  private createDebitCardGroup(card?: { id?: number; label?: string | null; cardNetwork?: string | null; cardTier?: string | null; last4?: string | null; expiryMonth?: number | null; expiryYear?: number | null }): FormGroup {
+    return this.fb.group({
+      id: [card?.id ?? null],
+      label: [card?.label ?? null, Validators.maxLength(64)],
+      cardNetwork: [card?.cardNetwork ?? null],
+      cardTier: [card?.cardTier ?? null, Validators.maxLength(64)],
+      last4: [card?.last4 ?? null, [Validators.maxLength(4), Validators.pattern(/^\d{0,4}$/)]],
+      expiryMonth: [card?.expiryMonth ?? null, [Validators.min(1), Validators.max(12)]],
+      expiryYear: [card?.expiryYear ?? null, [Validators.min(2000), Validators.max(2100)]]
+    });
+  }
+
+  addDebitCard(card?: any): void {
+    this.debitCardsArray.push(this.createDebitCardGroup(card));
+  }
+
+  removeDebitCard(index: number): void {
+    this.debitCardsArray.removeAt(index);
   }
 
   readonly cashRoleOptions = [
@@ -180,7 +233,10 @@ export class AccountForm {
           tenureMonths: item.loanDetails.tenureMonths,
           nextEmiDueDate: fromDateOnlyString(item.loanDetails.nextEmiDueDate),
           loanStartDate: fromDateOnlyString(item.loanDetails.startDate),
-          designatedPayingAccountId: item.loanDetails.designatedPayingAccountId ?? null
+          designatedPayingAccountId: item.loanDetails.designatedPayingAccountId ?? null,
+          loanInterestType: item.loanDetails.interestType ?? LoanInterestType.ReducingBalance,
+          prepaymentChargePercent: item.loanDetails.prepaymentChargePercent ?? null,
+          foreclosureChargePercent: item.loanDetails.foreclosureChargePercent ?? null
         });
       }
       if (item.bankAccountDetails) {
@@ -191,6 +247,12 @@ export class AccountForm {
           interestCreditDay: item.bankAccountDetails.interestCreditDay ?? null,
           autoPostInterest: !!item.bankAccountDetails.autoPostInterest
         });
+      }
+      if (Array.isArray(item.debitCards)) {
+        this.debitCardsArray.clear();
+        for (const c of item.debitCards) {
+          this.addDebitCard(c);
+        }
       }
     }
 
@@ -293,7 +355,10 @@ export class AccountForm {
         tenureMonths: raw.tenureMonths,
         nextEmiDueDate: toDateOnlyString(raw.nextEmiDueDate),
         startDate: toDateOnlyString(raw.loanStartDate),
-        designatedPayingAccountId: raw.designatedPayingAccountId
+        designatedPayingAccountId: raw.designatedPayingAccountId,
+        interestType: raw.loanInterestType ?? LoanInterestType.ReducingBalance,
+        prepaymentChargePercent: raw.prepaymentChargePercent ?? null,
+        foreclosureChargePercent: raw.foreclosureChargePercent ?? null
       } : null,
       bankAccountDetails: type === AccountType.Bank ? {
         interestRate: raw.bankInterestRate,
@@ -301,7 +366,16 @@ export class AccountForm {
         minimumBalance: raw.minimumBalance,
         interestCreditDay: raw.interestCreditDay ?? null,
         autoPostInterest: !!raw.autoPostInterest
-      } : null
+      } : null,
+      debitCards: type === AccountType.Bank ? (raw.debitCards ?? []).map((c: any) => ({
+        id: c.id ?? null,
+        label: c.label?.trim() || null,
+        cardNetwork: c.cardNetwork?.trim() || null,
+        cardTier: c.cardNetwork?.trim() ? c.cardTier?.trim() || null : null,
+        last4: c.last4?.trim() || null,
+        expiryMonth: c.expiryMonth ?? null,
+        expiryYear: c.expiryYear ?? null
+      })) : []
     };
   }
 

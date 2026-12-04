@@ -115,15 +115,37 @@
       </app-form-field>
     </div>
     <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest Type" inputId="loanInterestType">
+        <p-select id="loanInterestType" [options]="loanInterestTypeOptions" formControlName="loanInterestType"
+          optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
       <app-form-field label="EMI Amount" inputId="emiAmount">
-        <p-inputNumber id="emiAmount" formControlName="emiAmount" mode="currency" currency="INR" locale="en-IN"
-          class="w-full"></p-inputNumber>
+        <div class="flex gap-2 items-center">
+          <p-inputNumber id="emiAmount" formControlName="emiAmount" mode="currency" currency="INR" locale="en-IN"
+            class="w-full"></p-inputNumber>
+          <p-button type="button" icon="pi pi-calculator" severity="secondary" [outlined]="true"
+            pTooltip="Auto-calculate EMI from Principal, Rate & Tenure" (onClick)="calculateLoanEmi()"></p-button>
+        </div>
       </app-form-field>
     </div>
     <div class="col-span-12 md:col-span-6">
       <app-form-field label="Tenure (months)" inputId="tenureMonths">
         <p-inputNumber id="tenureMonths" formControlName="tenureMonths" [useGrouping]="false"
           class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Prepayment Charge (% optional)" inputId="prepaymentChargePercent">
+        <p-inputNumber id="prepaymentChargePercent" formControlName="prepaymentChargePercent" suffix="%"
+          [min]="0" [max]="100" [minFractionDigits]="0" [maxFractionDigits]="2" class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Foreclosure Charge (% optional)" inputId="foreclosureChargePercent">
+        <p-inputNumber id="foreclosureChargePercent" formControlName="foreclosureChargePercent" suffix="%"
+          [min]="0" [max]="100" [minFractionDigits]="0" [maxFractionDigits]="2" class="w-full"></p-inputNumber>
       </app-form-field>
     </div>
     <div class="col-span-12 md:col-span-6">
@@ -182,6 +204,73 @@
         <p-inputNumber id="minimumBalance" formControlName="minimumBalance" mode="currency" currency="INR"
           locale="en-IN" class="w-full"></p-inputNumber>
       </app-form-field>
+    </div>
+
+    <!-- Debit Cards Metadata (Privacy-Safe, Many-to-One) -->
+    <div class="col-span-12 pt-3 border-t border-[var(--glass-border)] flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-sm font-semibold text-main">Debit Cards (optional · metadata only)</div>
+          <p class="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+            Track network, tier, last 4 digits, and expiry for each card on this account. Never enter full card numbers, CVV, or PIN.
+          </p>
+        </div>
+        <p-button type="button" label="Add Debit Card" icon="pi pi-plus" size="small" [outlined]="true"
+          (onClick)="addDebitCard()"></p-button>
+      </div>
+
+      <div formArrayName="debitCards" class="flex flex-col gap-3">
+        @for (cardCtrl of debitCardsArray.controls; track $index) {
+          <div [formGroupName]="$index" class="p-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface)] grid grid-cols-12 gap-3 relative">
+            <div class="col-span-12 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-main">Debit Card #{{ $index + 1 }}</span>
+              <p-button type="button" icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" size="small"
+                pTooltip="Remove card" (onClick)="removeDebitCard($index)"></p-button>
+            </div>
+            <div class="col-span-12 md:col-span-6">
+              <app-form-field label="Card Label (optional)" [inputId]="'dcLabel' + $index">
+                <input [id]="'dcLabel' + $index" type="text" pInputText formControlName="label"
+                  maxlength="64" placeholder="e.g. Primary, Virtual, Add-on" class="w-full" />
+              </app-form-field>
+            </div>
+            <div class="col-span-12 md:col-span-6">
+              <app-form-field label="Card Network" [inputId]="'dcNetwork' + $index">
+                <p-select [inputId]="'dcNetwork' + $index" formControlName="cardNetwork" [options]="cardNetworks"
+                  [filter]="true" [showClear]="true" placeholder="Select network"
+                  (onChange)="cardCtrl.get('cardTier')?.reset()" appendTo="body" class="w-full"></p-select>
+              </app-form-field>
+            </div>
+            @if (cardCtrl.get('cardNetwork')?.value) {
+            <div class="col-span-12 md:col-span-6">
+              <app-form-field label="Card Tier / Product" [inputId]="'dcTier' + $index">
+                <p-autocomplete [inputId]="'dcTier' + $index" formControlName="cardTier"
+                  [suggestions]="cardTierSuggestions()"
+                  (completeMethod)="searchCardTiers(cardCtrl.get('cardNetwork')?.value ?? '', $event.query)"
+                  placeholder="e.g. Platinum, Millennia" class="w-full" styleClass="w-full"></p-autocomplete>
+              </app-form-field>
+            </div>
+            }
+            <div class="col-span-12 sm:col-span-4">
+              <app-form-field label="Last 4 Digits" [inputId]="'dcLast4' + $index">
+                <input [id]="'dcLast4' + $index" type="text" pInputText formControlName="last4"
+                  maxlength="4" placeholder="e.g. 4321" class="w-full" />
+              </app-form-field>
+            </div>
+            <div class="col-span-6 sm:col-span-4">
+              <app-form-field label="Expiry Month" [inputId]="'dcExpM' + $index">
+                <p-select [id]="'dcExpM' + $index" [options]="expiryMonthOptions" formControlName="expiryMonth"
+                  optionLabel="label" optionValue="value" [showClear]="true" placeholder="MM" appendTo="body" class="w-full"></p-select>
+              </app-form-field>
+            </div>
+            <div class="col-span-6 sm:col-span-4">
+              <app-form-field label="Expiry Year" [inputId]="'dcExpY' + $index">
+                <p-inputNumber [id]="'dcExpY' + $index" formControlName="expiryYear" [useGrouping]="false"
+                  [min]="2000" [max]="2100" placeholder="YYYY" class="w-full"></p-inputNumber>
+              </app-form-field>
+            </div>
+          </div>
+        }
+      </div>
     </div>
   </div>
   }

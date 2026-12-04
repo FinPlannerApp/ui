@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GenericApi } from '../../core/services/generic-api';
+import { AccountState } from '../../core/state/account-state.service';
+import { AccountType } from '../../core/models/account-type.model';
 import { sharedPrimeModules } from '../../shared/prime-imports';
 
 interface Card {
@@ -12,18 +14,67 @@ interface Card {
 }
 interface Overview { cards: Card[]; totalLimit: number; totalOutstanding: number; utilisationPercent: number | null; }
 
+export interface DebitCardView {
+  accountId: number;
+  bankName: string;
+  label: string | null;
+  network: string;
+  tier: string | null;
+  last4: string | null;
+  expiryMonth: number | null;
+  expiryYear: number | null;
+  expiryStatus: 'expired' | 'soon' | 'ok' | null;
+}
+
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterLink, ...sharedPrimeModules],
   templateUrl: './cards.html',
 })
-export class Cards {
+export class Cards implements OnInit {
   private api = inject(GenericApi);
+  private accountState = inject(AccountState);
+
   data = signal<Overview | null>(null);
   loading = signal(true);
   failed = signal(false);
   readonly days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  debitCards = computed<DebitCardView[]>(() => {
+    const now = new Date();
+    const views: DebitCardView[] = [];
+    for (const a of this.accountState.accounts()) {
+      if (a.accountType !== AccountType.Bank || (a as any).isArchived || !a.debitCards?.length) continue;
+      for (const d of a.debitCards) {
+        const m = d.expiryMonth ?? null;
+        const y = d.expiryYear ?? null;
+        let expiryStatus: 'expired' | 'soon' | 'ok' | null = null;
+        if (m && y) {
+          const expEnd = new Date(y, m, 0, 23, 59, 59);
+          if (expEnd < now) expiryStatus = 'expired';
+          else {
+            const diffDays = (expEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+            expiryStatus = diffDays <= 90 ? 'soon' : 'ok';
+          }
+        }
+        views.push({
+          accountId: a.id,
+          bankName: a.name,
+          label: d.label ?? null,
+          network: d.cardNetwork || 'Debit Card',
+          tier: d.cardTier ?? null,
+          last4: d.last4 ?? null,
+          expiryMonth: m,
+          expiryYear: y,
+          expiryStatus
+        });
+      }
+    }
+    return views;
+  });
+
+  formatExpiry = (m: number | null, y: number | null) => m && y ? `${String(m).padStart(2, '0')}/${y}` : null;
 
   label = (k: string) => new Date(k + '-01T00:00:00').toLocaleString('en-IN', { month: 'short' });
   maxOf = (xs: number[]) => Math.max(1, ...xs);
@@ -33,7 +84,11 @@ export class Cards {
   utilClass = (p: number | null) => p === null ? '' : p >= 70 ? 'text-red-500' : p >= 30 ? 'text-amber-600' : 'text-green-600';
   worstDay = (c: Card) => { const m = Math.max(...c.weekday); return m > 0 ? this.days[c.weekday.indexOf(m)] : null; };
 
-  constructor() { this.load(); }
+  ngOnInit(): void {
+    void this.accountState.loadAccounts();
+    this.load();
+  }
+
   load() {
     this.loading.set(true); this.failed.set(false);
     this.api.get<Overview>('Forecast/cards').subscribe({
