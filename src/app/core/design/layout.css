@@ -200,6 +200,25 @@
   .p-paginator .p-paginator-page {
     min-height: var(--tap-min);
   }
+
+  /* Keep icon-only & paginator buttons strictly circular/square on touch devices */
+  .p-button.p-button-icon-only {
+    width: var(--tap-min) !important;
+    min-width: var(--tap-min) !important;
+    height: var(--tap-min) !important;
+    min-height: var(--tap-min) !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+
+  .p-paginator .p-paginator-page,
+  .p-paginator .p-paginator-first,
+  .p-paginator .p-paginator-prev,
+  .p-paginator .p-paginator-next,
+  .p-paginator .p-paginator-last {
+    min-width: var(--tap-min) !important;
+    min-height: var(--tap-min) !important;
+    aspect-ratio: 1 / 1;
+  }
 }
 
 /* Sticky action bar for forms/lists on phones */

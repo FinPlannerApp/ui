@@ -13,9 +13,8 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
   templateUrl: './change-password.component.html',
   styles: [`
     :host {
-      display: block;
-      height: 100vh;
       display: flex;
+      min-height: 100dvh;
       justify-content: center;
       align-items: center;
       background-color: var(--surface-ground);

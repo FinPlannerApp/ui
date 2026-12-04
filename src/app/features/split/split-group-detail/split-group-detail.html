@@ -983,7 +983,7 @@
 </p-dialog>
 
 <!-- Itemised bill -->
-<p-dialog [(visible)]="showItemize" header="Itemise bill" [modal]="true" [focusOnShow]="false" [style]="{ width: '34rem' }">
+<p-dialog [(visible)]="showItemize" header="Itemise bill" [modal]="true" [focusOnShow]="false" [style]="{ width: '94vw', maxWidth: '34rem' }">
   <div class="flex flex-col gap-3">
     <p class="m-0 text-xs text-[var(--text-muted)]">
       Add each item and tick who shared it. Tax and tip are split by what each person ordered.
@@ -1086,7 +1086,7 @@
 
 <!-- QR Payment Dialog -->
 <p-dialog [visible]="qrCodeDataUrl() !== null" (visibleChange)="closeQrDialog()" header="Scan to Pay" [modal]="true"
-  [style]="{ width: '20rem' }">
+  [style]="{ width: '94vw', maxWidth: '20rem' }">
   @if (qrPaymentDetails()) {
   <div class="flex flex-col items-center gap-3 text-center">
     <img [src]="qrCodeDataUrl()" alt="UPI payment QR code" class="rounded-xl border border-[var(--glass-border)]" />
@@ -1114,7 +1114,7 @@
 
 <!-- Settle / record a payment -->
 <p-dialog [visible]="settlingDebt() !== null" (visibleChange)="closeSettleDialog()"
-  header="Settle Up" [modal]="true" [style]="{ width: '22rem' }">
+  header="Settle Up" [modal]="true" [style]="{ width: '94vw', maxWidth: '22rem' }">
   @if (settlingDebt()) {
     <div class="flex flex-col gap-3">
       <p class="text-sm text-[var(--text-primary)] m-0">
@@ -1150,7 +1150,7 @@
 
 <!-- Edit a pending payment -->
 <p-dialog [visible]="editingSettlement() !== null" (visibleChange)="closeEditSettlement()"
-  header="Edit Payment" [modal]="true" [style]="{ width: '22rem' }">
+  header="Edit Payment" [modal]="true" [style]="{ width: '94vw', maxWidth: '22rem' }">
   @if (editingSettlement()) {
     <div class="flex flex-col gap-3">
       <p class="text-sm text-[var(--text-primary)] m-0">

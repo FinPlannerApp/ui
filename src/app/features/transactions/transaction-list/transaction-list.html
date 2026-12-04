@@ -425,7 +425,7 @@
             <td data-label="Date" class="whitespace-nowrap font-medium text-xs text-[var(--text-muted)]">
               {{ tx.date | date:'mediumDate' }}
             </td>
-            <td data-label="Description" class="cell-full whitespace-nowrap font-bold text-white">
+            <td data-label="Description" class="cell-full font-bold text-white break-words min-w-0 sm:whitespace-nowrap">
               {{ tx.description }}
               @if (tx.notes) { <i class="pi pi-comment text-[10px] ml-1 text-[var(--text-muted)]" [pTooltip]="tx.notes" tooltipPosition="top"></i> }
               @if (tx.tags?.length) {

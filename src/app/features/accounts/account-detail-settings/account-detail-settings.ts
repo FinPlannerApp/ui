@@ -74,7 +74,7 @@ import { AccountType } from '../../../core/models/account-type.model';
             <strong>{{ a.name }}</strong>
           </p>
           <div class="flex flex-wrap items-center gap-2">
-            <input pInputText class="grow min-w-[12rem]" [ngModel]="typed()" (ngModelChange)="typed.set($event)" placeholder="Type the account name" aria-label="Type the account name to confirm" />
+            <input pInputText class="grow min-w-0 w-full sm:w-auto sm:min-w-[12rem]" [ngModel]="typed()" (ngModelChange)="typed.set($event)" placeholder="Type the account name" aria-label="Type the account name to confirm" />
             <p-button label="Delete account" icon="pi pi-trash" severity="danger" [disabled]="!canDelete()" [loading]="deleting()" (onClick)="remove()"></p-button>
           </div>
         </section>

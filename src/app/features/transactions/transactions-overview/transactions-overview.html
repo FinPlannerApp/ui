@@ -7,7 +7,7 @@
       <p class="text-sm text-muted mt-1 mb-0">Money in, money out and where it went. Transfers between your own accounts are left out.</p>
     </div>
     <p-select [options]="periods()" optionLabel="label" optionValue="value" [ngModel]="periodIndex()" (ngModelChange)="onPeriodChange($event)"
-      appendTo="body" ariaLabel="Period" styleClass="min-w-[220px]"></p-select>
+      appendTo="body" ariaLabel="Period" styleClass="w-full sm:w-auto sm:min-w-[220px]"></p-select>
   </div>
 
   <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">

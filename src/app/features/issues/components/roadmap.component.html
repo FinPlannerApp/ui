@@ -208,7 +208,7 @@
 <!-- Unified Add/Edit WYSIWYG Dialog -->
 <p-dialog [(visible)]="showAddDialog"
   [header]="isEditing() ? '⚙️ Edit Roadmap Item' : '✨ Add Roadmap Item to ' + addToStatus()" [modal]="true"
-  [style]="{width: '650px'}" [closable]="true" [dismissableMask]="true">
+  [style]="{width: '94vw', maxWidth: '650px'}" [closable]="true" [dismissableMask]="true">
   <div class="flex flex-col gap-4 pt-2">
     <div class="flex flex-col gap-2">
       <label class="font-semibold text-color">Title *</label>

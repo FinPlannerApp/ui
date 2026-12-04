@@ -467,7 +467,7 @@
 </ng-template>
 
 <!-- Voters Dialog -->
-<p-dialog [(visible)]="showVotersDialog" header="Issue Voters" [modal]="true" [style]="{width: '450px'}" [closable]="true" [dismissableMask]="true">
+<p-dialog [(visible)]="showVotersDialog" header="Issue Voters" [modal]="true" [style]="{width: '94vw', maxWidth: '450px'}" [closable]="true" [dismissableMask]="true">
   @if (voters().length === 0) {
     <div class="text-center p-4 text-[var(--text-muted)]">No votes yet.</div>
   } @else {
@@ -502,7 +502,7 @@
 </p-dialog>
 
 <!-- Add Relation Dialog -->
-<p-dialog [(visible)]="showAddRelationDialog" header="Add Issue Relation" [modal]="true" [style]="{width: '450px'}" [closable]="true" [dismissableMask]="true">
+<p-dialog [(visible)]="showAddRelationDialog" header="Add Issue Relation" [modal]="true" [style]="{width: '94vw', maxWidth: '450px'}" [closable]="true" [dismissableMask]="true">
   <div class="flex flex-col gap-3">
     <div class="flex flex-col gap-1">
       <label for="targetIssueId" class="font-semibold text-sm">Target Issue ID</label>

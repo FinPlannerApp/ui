@@ -173,6 +173,16 @@
   margin-bottom: 1.25rem;
 }
 
+@media (max-width: 767px) {
+  .markdown-preview table,
+  .blog-content table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .markdown-preview th,
 .blog-content th,
 .markdown-preview td,
@@ -899,7 +909,7 @@ body {
 /* Tablet Device Tuning (640px - 1023px) */
 @media (min-width: 640px) and (max-width: 1023px) {
   .p-dialog {
-    max-width: min(100%, 38rem) !important;
+    max-width: min(92vw, 42rem) !important;
   }
 
   .p-dialog .p-dialog-content {
@@ -943,10 +953,16 @@ button[aria-label="Close"] {
   background: transparent !important;
   border: none !important;
   color: var(--text-main) !important;
-  border-radius: 50% !important;
-  padding: 0.5rem !important;
-  min-width: 2rem;
-  min-height: 2rem;
+  border-radius: 9999px !important;
+  padding: 0 !important;
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  min-width: 2.25rem !important;
+  min-height: 2.25rem !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
   box-shadow: none !important;
 
   &::before {
@@ -1772,12 +1788,46 @@ label {
     }
   }
 
-  /* Icon-only buttons */
+  /* Rounded pill buttons */
+  &.p-button-rounded {
+    border-radius: 9999px !important;
+  }
+
+  /* Icon-only buttons: strictly circular across all devices & sizes (do not set display here so Tailwind hidden/md:hidden works) */
   &.p-button-icon-only {
-    padding: 0.5rem !important;
-    border-radius: 50% !important;
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+    min-width: 2.5rem !important;
+    min-height: 2.5rem !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+    aspect-ratio: 1 / 1 !important;
+    flex-shrink: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    &.p-button-sm {
+      width: 2.125rem !important;
+      height: 2.125rem !important;
+      min-width: 2.125rem !important;
+      min-height: 2.125rem !important;
+    }
+
+    &.p-button-lg {
+      width: 3rem !important;
+      height: 3rem !important;
+      min-width: 3rem !important;
+      min-height: 3rem !important;
+    }
   }
 }
+
+/* Ensure Tailwind responsive hidden utilities override PrimeNG's unlayered .p-button { display: inline-flex } */
+.p-button.hidden { display: none !important; }
+@media (min-width: 640px) { .p-button.sm\:hidden { display: none !important; } }
+@media (min-width: 768px) { .p-button.md\:hidden { display: none !important; } }
+@media (min-width: 1024px) { .p-button.lg\:hidden { display: none !important; } }
+@media (min-width: 1280px) { .p-button.xl\:hidden { display: none !important; } }
 
 .auth-background .p-button {
   padding: 1rem !important;
@@ -2193,7 +2243,7 @@ body.compact-view {
     padding: 0.4rem 0.6rem;
   }
 
-  & .p-button {
+  & .p-button:not(.p-button-icon-only) {
     padding: 0.4rem 0.8rem;
     font-size: 0.85rem;
   }
@@ -2554,6 +2604,10 @@ a,
     font-size: 16px !important;
   }
 
+  .p-paginator .p-select .p-select-label {
+    font-size: 0.8125rem !important;
+  }
+
   /* Keep all overlays safely bounded within the screen width */
   .p-popover,
   .p-select-overlay,
@@ -2829,8 +2883,8 @@ button:not(:disabled):active,
 /* never let a page exceed the screen width, and let page roots use all of it */
 html,
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 app-root,

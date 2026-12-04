@@ -41,7 +41,7 @@
         <div class="rounded-xl border border-[var(--glass-border)] p-4 flex flex-col gap-2">
           <div class="text-sm text-[var(--text-main)]"><b>{{ fileName() }}</b> is password protected. Banks usually set it from your date of birth, PAN or customer ID — check the email the statement came with.</div>
           <div class="flex gap-2 flex-wrap">
-            <input pInputText type="password" [(ngModel)]="pdfPassword" (keyup.enter)="unlock()" class="grow min-w-[200px]" placeholder="PDF password" autocomplete="off" />
+            <input pInputText type="password" [(ngModel)]="pdfPassword" (keyup.enter)="unlock()" class="grow w-full sm:w-auto sm:min-w-[200px]" placeholder="PDF password" autocomplete="off" />
             <p-button label="Unlock" icon="pi pi-lock-open" [loading]="busy()" [disabled]="!pdfPassword || busy()" (onClick)="unlock()"></p-button>
           </div>
           <div class="text-xs text-[var(--text-muted)]">The password is used only inside this browser tab to open the file. It is never sent or saved.</div>
@@ -113,7 +113,7 @@
         <p-button label="Merge all possible" size="small" severity="secondary" [outlined]="true" (onClick)="mergeAllPossible()"></p-button>
         <span class="grow"></span>
         <p-select [options]="categories()" optionLabel="path" optionValue="id" filterBy="path" [ngModel]="bulkCategory()" (ngModelChange)="bulkCategory.set($event)"
-                  placeholder="Category for all Add rows" [filter]="true" [showClear]="true" appendTo="body" styleClass="min-w-[200px]"></p-select>
+                  placeholder="Category for all Add rows" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-full sm:w-auto sm:min-w-[200px]"></p-select>
         <p-button label="Apply" size="small" [disabled]="!bulkCategory()" (onClick)="applyBulkCategory()"></p-button>
       </div>
 

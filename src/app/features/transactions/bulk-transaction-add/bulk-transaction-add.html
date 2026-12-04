@@ -190,7 +190,7 @@
                     </span>
                     <span class="block text-[10px] text-muted whitespace-nowrap">{{ cardCategoryName(c) || 'No category' }} · {{ cardAccountName(c) }} · used {{ c.count }}×</span>
                 </button>
-                <button type="button" (click)="hideQuickCard(c, $event)" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-transparent border-0 text-muted hover:text-main cursor-pointer" [attr.aria-label]="'Hide card ' + c.description" title="Hide this card">
+                <button type="button" (click)="hideQuickCard(c, $event)" class="absolute top-1 right-1 w-5 h-5 p-0 rounded-full flex items-center justify-center shrink-0 bg-transparent border-0 text-muted hover:text-main cursor-pointer" [attr.aria-label]="'Hide card ' + c.description" title="Hide this card">
                     <i class="pi pi-times text-[9px]"></i>
                 </button>
             </div>
