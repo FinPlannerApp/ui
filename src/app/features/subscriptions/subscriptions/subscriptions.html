@@ -53,7 +53,7 @@
         <div class="flex flex-col gap-1">
           <label class="text-xs sm:text-sm font-semibold text-[var(--text-muted)]">Charged to which account?</label>
           <p-select [options]="accounts()" [ngModel]="formAccountId()" (ngModelChange)="formAccountId.set($event)"
-            optionLabel="name" optionValue="id" placeholder="Select account" appendTo="body" class="w-full" styleClass="w-full"></p-select>
+            optionLabel="name" optionValue="id" [filter]="true" filterBy="name" placeholder="Select account" appendTo="body" class="w-full" styleClass="w-full"></p-select>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">

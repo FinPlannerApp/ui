@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { AccountState } from '../../../core/state/account-state.service';
+import { GenericApi } from '../../../core/services/generic-api';
 import { Account } from '../account';
 import { AccountForm } from '../account-form/account-form';
 import { AdjustBalance } from '../adjust-balance/adjust-balance';
@@ -18,6 +19,13 @@ export interface CategoryFilterOption {
   label: string;
   value: string;
   icon: string;
+}
+
+export type AccountScope = 'all' | 'bank' | 'card' | 'loan' | 'wallet' | 'investment';
+
+export interface CashbackWalletSummary {
+  paymentAppName: string;
+  currentBalance: number;
 }
 
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
@@ -41,6 +49,8 @@ import { SearchField } from '../../../shared/components/search-field/search-fiel
 })
 export class AccountsPage implements OnInit {
   public accountState = inject(AccountState);
+  private api = inject(GenericApi);
+  private route = inject(ActivatedRoute);
   private categoryService = inject(Category);
   private dialogService = inject(DialogService);
   private confirmationService = inject(ConfirmationService);
@@ -56,12 +66,25 @@ export class AccountsPage implements OnInit {
   revealed = signal(false);
   hidden = computed(() => this.hideBalancesSetting() && !this.revealed());
 
+  accountScope = signal<AccountScope>('all');
+  scopeTitle = computed(() => {
+    switch (this.accountScope()) {
+      case 'bank': return 'Bank Accounts';
+      case 'card': return 'Cards';
+      case 'loan': return 'Loans';
+      case 'wallet': return 'Wallets & Cash';
+      case 'investment': return 'Investments';
+      default: return 'Accounts & Balances';
+    }
+  });
+
   searchTerm = signal<string>('');
   selectedCategoryFilter = signal<string>('all'); // 'all' or category ID/name
   viewMode = signal<'grid' | 'table'>('grid');
   sortBy = signal<'name' | 'balance_desc' | 'balance_asc' | 'category'>('balance_desc');
   ref: DynamicDialogRef | null = null;
   userCategories = signal<AccountCategory[]>([]);
+  cashbackWallets = signal<CashbackWalletSummary[]>([]);
 
   sortOptions = [
     { label: 'Highest Balance', value: 'balance_desc' },
@@ -92,14 +115,53 @@ export class AccountsPage implements OnInit {
   rawAccounts = this.accountState.accounts;
   isLoading = this.accountState.isLoading;
 
+  scopedAccounts = computed(() => {
+    const scope = this.accountScope();
+    const list = this.rawAccounts();
+    if (scope === 'all') return list;
+    return list.filter(a => {
+      const catLower = (a.accountCategoryName || '').toLowerCase();
+      if (scope === 'bank') return a.accountType === AccountType.Bank || (a.accountType == null && (catLower.includes('bank') || catLower.includes('savings') || catLower.includes('checking')));
+      if (scope === 'card') return this.isCreditCard(a);
+      if (scope === 'loan') return a.accountType === AccountType.Loan || catLower.includes('loan') || catLower.includes('mortgage') || catLower.includes('emi');
+      if (scope === 'wallet') return a.accountType === AccountType.Cash || catLower.includes('cash') || catLower.includes('wallet');
+      if (scope === 'investment') return a.accountType === AccountType.Investment || catLower.includes('investment') || catLower.includes('stock') || catLower.includes('fund');
+      return true;
+    });
+  });
+
+  filteredCashbackWallets = computed(() => {
+    const scope = this.accountScope();
+    if (scope !== 'all' && scope !== 'wallet') return [];
+    if (scope === 'all' && this.selectedCategoryFilter() !== 'all') {
+      const catFilter = this.selectedCategoryFilter().toLowerCase();
+      if (!catFilter.includes('wallet') && !catFilter.includes('cash')) return [];
+    }
+    let list = [...this.cashbackWallets()];
+    const query = this.searchTerm().trim().toLowerCase();
+    if (query) {
+      list = list.filter(w =>
+        w.paymentAppName.toLowerCase().includes(query) ||
+        'cashback wallet'.includes(query)
+      );
+    }
+    const sort = this.sortBy();
+    list.sort((a, b) => {
+      if (sort === 'balance_desc') return b.currentBalance - a.currentBalance;
+      if (sort === 'balance_asc') return a.currentBalance - b.currentBalance;
+      return a.paymentAppName.localeCompare(b.paymentAppName);
+    });
+    return list;
+  });
+
   totalAssetBalance = computed(() => {
-    return this.rawAccounts()
+    return this.scopedAccounts()
       .filter(a => !this.isLiabilityAccount(a) && a.balance > 0)
       .reduce((sum, a) => sum + a.balance, 0);
   });
 
   totalLiabilities = computed(() => {
-    return this.rawAccounts()
+    return this.scopedAccounts()
       .reduce((sum, a) => {
         if (this.isLiabilityAccount(a)) {
           return sum + Math.abs(a.balance);
@@ -114,11 +176,11 @@ export class AccountsPage implements OnInit {
     return this.totalAssetBalance() - this.totalLiabilities();
   });
 
-  totalAccountsCount = computed(() => this.rawAccounts().length);
+  totalAccountsCount = computed(() => this.scopedAccounts().length + this.filteredCashbackWallets().length);
 
   // Filtered & Sorted Accounts List
   filteredAccounts = computed(() => {
-    let list = [...this.rawAccounts()];
+    let list = [...this.scopedAccounts()];
 
     // Search filter
     const query = this.searchTerm().trim().toLowerCase();
@@ -129,9 +191,9 @@ export class AccountsPage implements OnInit {
       );
     }
 
-    // Category filter
+    // Category filter (only when viewing all accounts)
     const catFilter = this.selectedCategoryFilter();
-    if (catFilter !== 'all') {
+    if (this.accountScope() === 'all' && catFilter !== 'all') {
       const catId = parseInt(catFilter, 10);
       if (!isNaN(catId)) {
         list = list.filter(a => a.accountCategoryId === catId);
@@ -154,9 +216,13 @@ export class AccountsPage implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    this.breadcrumbService.setItems([
-      { label: 'Accounts & Balances' }
-    ]);
+    this.route.data.subscribe(data => {
+      const scope = (data['accountScope'] as AccountScope) ?? 'all';
+      this.accountScope.set(scope);
+      this.breadcrumbService.setItems([
+        { label: this.scopeTitle() }
+      ]);
+    });
 
     // Handle soft refresh from breadcrumb button
     this.breadcrumbService.refresh$.subscribe(() => {
@@ -167,8 +233,24 @@ export class AccountsPage implements OnInit {
 
     await Promise.all([
       this.loadCategories(),
+      this.loadCashbackWallets(),
       this.accountState.loadAccounts()
     ]);
+  }
+
+  async loadCashbackWallets(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.get<CashbackWalletSummary[]>('Accounts/payment-app-wallets?includeRecent=false'));
+      if (res.isSuccess) {
+        this.cashbackWallets.set(res.value ?? []);
+      }
+    } catch {
+      // Non-critical wallets load
+    }
+  }
+
+  openCashbackWallets(): void {
+    this.router.navigate(['/app/cashback-wallets']);
   }
 
   async loadCategories(): Promise<void> {
@@ -185,6 +267,7 @@ export class AccountsPage implements OnInit {
   async refreshData(): Promise<void> {
     await Promise.all([
       this.loadCategories(),
+      this.loadCashbackWallets(),
       this.accountState.refresh()
     ]);
   }

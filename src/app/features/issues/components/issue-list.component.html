@@ -33,7 +33,7 @@
             optionLabel="label" optionValue="value" [allowEmpty]="false" size="small"></p-selectButton>
           <p-select [options]="allCategories()" [ngModel]="selectedCategory()"
             (ngModelChange)="selectedCategory.set($event); onFilterChange()" optionLabel="name" optionValue="id"
-            placeholder="All Categories" [showClear]="true" class="w-full sm:w-44" appendTo="body"></p-select>
+            [filter]="true" filterBy="name" placeholder="All Categories" [showClear]="true" class="w-full sm:w-44" appendTo="body"></p-select>
           <p-select [options]="severities" [ngModel]="selectedSeverity()"
             (ngModelChange)="selectedSeverity.set($event); onFilterChange()" placeholder="Any Severity" [showClear]="true"
             class="w-full sm:w-36" appendTo="body"></p-select>

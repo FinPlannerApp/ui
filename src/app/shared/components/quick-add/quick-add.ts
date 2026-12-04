@@ -37,14 +37,24 @@ export class QuickAdd {
   amount = signal<number | null>(null);
   description = signal('');
   type = signal<TransactionType>(TransactionType.Expense);
+  isTransfer = signal(false);
   accountId = signal<number | null>(null);
+  destinationAccountId = signal<number | null>(null);
   categoryId = signal<number | null>(null);
   saving = signal(false);
   categories = signal<any[]>([]);
   private loaded = false;
 
   accounts = computed(() => this.accountState.accounts().filter((a: any) => !a.isArchived));
-  canSave = computed(() => !!this.amount() && this.amount()! > 0 && !!this.description().trim() && !!this.accountId() && !this.saving());
+  destinationAccounts = computed(() => this.accounts().filter((a: any) => a.id !== this.accountId()));
+  canSave = computed(() => {
+    const baseValid = !!this.amount() && this.amount()! > 0 && !!this.description().trim() && !!this.accountId() && !this.saving();
+    if (!baseValid) return false;
+    if (this.isTransfer()) {
+      return !!this.destinationAccountId() && this.destinationAccountId() !== this.accountId();
+    }
+    return true;
+  });
 
   constructor() {
     effect(() => { if (this.svc.visible()) void this.prepare(); });
@@ -54,8 +64,56 @@ export class QuickAdd {
     try { return JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') ?? {}; } catch { return {}; }
   }
 
+  setMode(mode: 'expense' | 'income' | 'transfer'): void {
+    if (mode === 'transfer') {
+      this.isTransfer.set(true);
+      this.type.set(TransactionType.Expense);
+      const currentCat = this.categories().find(c => c.id === this.categoryId());
+      if (!currentCat?.isTransferCategory) {
+        const transferCat = this.categories().find(c => c.isTransferCategory);
+        if (transferCat) this.categoryId.set(transferCat.id);
+      }
+      if (this.destinationAccountId() === this.accountId()) {
+        this.destinationAccountId.set(null);
+      }
+      return;
+    }
+
+    this.isTransfer.set(false);
+    this.type.set(mode === 'income' ? TransactionType.Income : TransactionType.Expense);
+    const currentCat = this.categories().find(c => c.id === this.categoryId());
+    if (currentCat?.isTransferCategory) {
+      this.categoryId.set(null);
+    }
+  }
+
+  onAccountChange(id: number | null): void {
+    this.accountId.set(id);
+    if (this.destinationAccountId() === id) {
+      this.destinationAccountId.set(null);
+    }
+  }
+
+  onCategoryChange(id: number | null): void {
+    this.categoryId.set(id);
+    const cat = this.categories().find(c => c.id === id);
+    if (cat?.isTransferCategory) {
+      this.isTransfer.set(true);
+      this.type.set(TransactionType.Expense);
+      if (this.destinationAccountId() === this.accountId()) {
+        this.destinationAccountId.set(null);
+      }
+    } else if (id !== null && this.isTransfer()) {
+      this.isTransfer.set(false);
+    }
+  }
+
   private async prepare(): Promise<void> {
-    this.amount.set(null); this.description.set(''); this.type.set(TransactionType.Expense);
+    this.amount.set(null);
+    this.description.set('');
+    this.type.set(TransactionType.Expense);
+    this.isTransfer.set(false);
+    this.destinationAccountId.set(null);
     if (!this.loaded) {
       this.loaded = true;
       try { await this.accountState.loadAccounts(); } catch { /* picker may be empty */ }
@@ -70,8 +128,8 @@ export class QuickAdd {
     const ids = new Set(this.accounts().map((a: any) => a.id));
     const acc = [last.accountId, def.defaultAccountId, this.accounts()[0]?.id].find(x => x && ids.has(x)) ?? null;
     this.accountId.set(acc as number | null);
-    const cats = new Set(this.categories().map(c => c.id));
-    const cat = [last.categoryId, def.defaultCategoryId].find(x => x && cats.has(x)) ?? null;
+    const nonTransferCats = new Set(this.categories().filter(c => !c.isTransferCategory).map(c => c.id));
+    const cat = [last.categoryId, def.defaultCategoryId].find(x => x && nonTransferCats.has(x)) ?? null;
     this.categoryId.set(cat as number | null);
   }
 
@@ -79,20 +137,35 @@ export class QuickAdd {
     if (!this.canSave()) return;
     this.saving.set(true);
     try {
-      await firstValueFrom(this.transactions.upsertTransaction(this.accountId()!, {
-        description: this.description().trim(),
-        amount: this.amount()!,
-        date: toDateOnlyString(new Date())!,
-        type: this.type(),
-        transactionCategoryId: this.categoryId(),
-        merchantId: null,
-        notes: null,
-        tags: []
-      } as any));
+      if (this.isTransfer()) {
+        await firstValueFrom(this.transactions.createTransfer(this.accountId()!, {
+          amount: this.amount()!,
+          date: toDateOnlyString(new Date())!,
+          destinationAccountId: this.destinationAccountId()!,
+          description: this.description().trim(),
+          transactionCategoryId: this.categoryId()
+        }));
+      } else {
+        await firstValueFrom(this.transactions.upsertTransaction(this.accountId()!, {
+          description: this.description().trim(),
+          amount: this.amount()!,
+          date: toDateOnlyString(new Date())!,
+          type: this.type(),
+          transactionCategoryId: this.categoryId(),
+          merchantId: null,
+          notes: null,
+          tags: []
+        } as any));
+      }
       try { localStorage.setItem(LAST_KEY, JSON.stringify({ accountId: this.accountId(), categoryId: this.categoryId() })); } catch { /* storage blocked */ }
       await this.accountState.refresh();
-      this.notify.showSuccess('Transaction added.');
-      if (again) { this.amount.set(null); this.description.set(''); } else this.svc.close();
+      this.notify.showSuccess(this.isTransfer() ? 'Transfer recorded.' : 'Transaction added.');
+      if (again) {
+        this.amount.set(null);
+        this.description.set('');
+      } else {
+        this.svc.close();
+      }
     } catch (err: any) {
       this.notify.showError(err?.error?.message || err?.message || 'Could not save the transaction.');
     } finally { this.saving.set(false); }

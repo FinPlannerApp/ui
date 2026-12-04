@@ -14,7 +14,7 @@
       @if (loans().length) {
         <div class="flex flex-col gap-1.5">
           <label for="pickloan" class="text-xs font-semibold text-main">Start from one of your loans (optional)</label>
-          <p-select inputId="pickloan" [options]="loans()" optionLabel="name" optionValue="id" (ngModelChange)="pickLoan($event)" [ngModel]="null" placeholder="Choose a loan" appendTo="body" styleClass="w-full"></p-select>
+          <p-select inputId="pickloan" [options]="loans()" optionLabel="name" optionValue="id" [filter]="true" filterBy="name" (ngModelChange)="pickLoan($event)" [ngModel]="null" placeholder="Choose a loan" appendTo="body" styleClass="w-full"></p-select>
         </div>
       }
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -72,7 +72,7 @@
       @if (cards().length) {
         <div class="flex flex-col gap-1.5">
           <label for="pickcard" class="text-xs font-semibold text-main">Start from one of your cards (optional)</label>
-          <p-select inputId="pickcard" [options]="cards()" optionLabel="name" optionValue="id" (ngModelChange)="pickCard($event)" [ngModel]="null" placeholder="Choose a card" appendTo="body" styleClass="w-full"></p-select>
+          <p-select inputId="pickcard" [options]="cards()" optionLabel="name" optionValue="id" [filter]="true" filterBy="name" (ngModelChange)="pickCard($event)" [ngModel]="null" placeholder="Choose a card" appendTo="body" styleClass="w-full"></p-select>
         </div>
       }
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">

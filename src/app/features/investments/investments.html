@@ -166,7 +166,7 @@
 <p-dialog [header]="'Withdraw from ' + wd.name" [(visible)]="wdOpen" [modal]="true" [style]="{width: '460px', maxWidth: '94vw'}" [draggable]="false">
   <div class="flex flex-col gap-3">
     <label class="flex flex-col gap-1 text-sm">Money was credited to
-      <p-select [options]="destAccounts()" optionLabel="label" optionValue="value" [(ngModel)]="wd.destinationAccountId" placeholder="Choose account" appendTo="body" (onChange)="wdPreview.set(null)"></p-select></label>
+      <p-select [options]="destAccounts()" optionLabel="label" optionValue="value" [(ngModel)]="wd.destinationAccountId" [filter]="true" filterBy="label" placeholder="Choose account" appendTo="body" (onChange)="wdPreview.set(null)"></p-select></label>
     <label class="flex flex-col gap-1 text-sm">Date<input pInputText type="date" [(ngModel)]="wd.date" [max]="wd.date" (ngModelChange)="wdPreview.set(null)" /></label>
     <label class="flex flex-col gap-1 text-sm">Amount you received
       <p-inputnumber [(ngModel)]="wd.receivedAmount" mode="currency" currency="INR" locale="en-IN" (ngModelChange)="wdPreview.set(null)"></p-inputnumber></label>

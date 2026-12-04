@@ -431,6 +431,8 @@
           (ngModelChange)="selectedCategory.set($event); onCategoryChange()"
           optionLabel="label"
           optionValue="value"
+          [filter]="true"
+          filterBy="label"
           placeholder="All Categories"
           [showClear]="true"
           styleClass="w-full h-10"

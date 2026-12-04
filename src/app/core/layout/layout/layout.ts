@@ -56,37 +56,52 @@ export class Layout {
         items: [
           { label: 'Home', icon: 'pi pi-globe', routerLink: '/', command: () => { this.sidebarVisible = false; } },
           { label: 'Dashboard', icon: 'pi pi-home', routerLink: '/app/dashboard', command: () => { this.sidebarVisible = false; } },
-        ],
-      },
-      {
-        label: 'Money',
-        items: [
-          { label: 'Accounts', icon: 'pi pi-wallet', routerLink: '/app/accounts', command: () => { this.sidebarVisible = false; } },
-          { label: 'Account insights', icon: 'pi pi-chart-line', routerLink: '/app/accounts/insights', command: () => { this.sidebarVisible = false; } },
-          { label: 'Cards', icon: 'pi pi-credit-card', routerLink: '/app/cards', command: () => { this.sidebarVisible = false; } },
-          { label: 'Transactions', icon: 'pi pi-list', routerLink: '/app/transactions', command: () => { this.sidebarVisible = false; } },
-          { label: 'Investments', icon: 'pi pi-chart-bar', routerLink: '/app/investments', command: () => { this.sidebarVisible = false; } },
           { label: 'Outlook', icon: 'pi pi-compass', routerLink: '/app/outlook', command: () => { this.sidebarVisible = false; } },
-          { label: 'Obligations', icon: 'pi pi-calendar', routerLink: '/app/obligations', command: () => { this.sidebarVisible = false; } },
-          { label: 'Insurance', icon: 'pi pi-shield', routerLink: '/app/insurance', command: () => { this.sidebarVisible = false; } },
-          { label: 'Recurring', icon: 'pi pi-sync', routerLink: '/app/recurring-transactions', command: () => { this.sidebarVisible = false; } },
-          { label: 'Subscriptions', icon: 'pi pi-refresh', routerLink: '/app/subscriptions', command: () => { this.sidebarVisible = false; } },
-          { label: 'Merchants', icon: 'pi pi-shop', routerLink: '/app/merchants', command: () => { this.sidebarVisible = false; } },
-          { label: 'Split', icon: 'pi pi-users', routerLink: '/app/split', command: () => { this.sidebarVisible = false; } },
         ],
       },
       {
-        label: 'Planning',
+        label: 'Accounts',
         items: [
-          { label: 'Budgets', icon: 'pi pi-chart-line', routerLink: '/app/budgets', command: () => { this.sidebarVisible = false; } },
-          { label: 'Goals', icon: 'pi pi-flag-fill', routerLink: '/app/goals', command: () => { this.sidebarVisible = false; } },
+          { label: 'All Accounts', icon: 'pi pi-wallet', routerLink: '/app/accounts', command: () => { this.sidebarVisible = false; } },
+          { label: 'Bank', icon: 'pi pi-building-columns', routerLink: '/app/accounts/bank', command: () => { this.sidebarVisible = false; } },
+          { label: 'Card', icon: 'pi pi-credit-card', routerLink: '/app/accounts/cards', command: () => { this.sidebarVisible = false; } },
+          { label: 'Loan', icon: 'pi pi-percentage', routerLink: '/app/accounts/loans', command: () => { this.sidebarVisible = false; } },
+          { label: 'Wallet', icon: 'pi pi-money-bill', routerLink: '/app/accounts/wallets', command: () => { this.sidebarVisible = false; } },
+          { label: 'Investments', icon: 'pi pi-chart-line', routerLink: '/app/accounts/investments', command: () => { this.sidebarVisible = false; } },
         ],
       },
       {
-        label: 'Insights',
+        label: 'Transactions & Split',
+        items: [
+          { label: 'Transactions', icon: 'pi pi-list', routerLink: '/app/transactions', command: () => { this.sidebarVisible = false; } },
+          { label: 'Recurring', icon: 'pi pi-sync', routerLink: '/app/recurring-transactions', command: () => { this.sidebarVisible = false; } },
+          { label: 'Split', icon: 'pi pi-users', routerLink: '/app/split', command: () => { this.sidebarVisible = false; } },
+          { label: 'Merchants', icon: 'pi pi-shop', routerLink: '/app/merchants', command: () => { this.sidebarVisible = false; } },
+        ],
+      },
+      {
+        label: 'Commitments & Protection',
+        items: [
+          { label: 'Obligations', icon: 'pi pi-calendar', routerLink: '/app/obligations', command: () => { this.sidebarVisible = false; } },
+          { label: 'Subscriptions', icon: 'pi pi-refresh', routerLink: '/app/subscriptions', command: () => { this.sidebarVisible = false; } },
+          { label: 'Insurance', icon: 'pi pi-shield', routerLink: '/app/insurance', command: () => { this.sidebarVisible = false; } },
+        ],
+      },
+      {
+        label: 'Planning & Wealth',
+        items: [
+          { label: 'Budgets', icon: 'pi pi-chart-pie', routerLink: '/app/budgets', command: () => { this.sidebarVisible = false; } },
+          { label: 'Goals', icon: 'pi pi-flag-fill', routerLink: '/app/goals', command: () => { this.sidebarVisible = false; } },
+          { label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar', routerLink: '/app/investments', command: () => { this.sidebarVisible = false; } },
+          { label: 'Card Rewards & Bills', icon: 'pi pi-credit-card', routerLink: '/app/cards', command: () => { this.sidebarVisible = false; } },
+          { label: 'Cashback Wallets', icon: 'pi pi-gift', routerLink: '/app/cashback-wallets', command: () => { this.sidebarVisible = false; } },
+        ],
+      },
+      {
+        label: 'Analytics & Tools',
         items: [
           { label: 'Reports', icon: 'pi pi-file-export', routerLink: '/app/reports', command: () => { this.sidebarVisible = false; } },
-          { label: 'Cashback Wallets', icon: 'pi pi-wallet', routerLink: '/app/cashback-wallets', command: () => { this.sidebarVisible = false; } },
+          { label: 'Account Insights', icon: 'pi pi-chart-line', routerLink: '/app/accounts/insights', command: () => { this.sidebarVisible = false; } },
           { label: 'Decision Journal', icon: 'pi pi-book', routerLink: '/app/decision-journal', command: () => { this.sidebarVisible = false; } },
           { label: '30-Day Challenge', icon: 'pi pi-flag', routerLink: '/app/challenge', command: () => { this.sidebarVisible = false; } },
         ],
@@ -99,13 +114,13 @@ export class Layout {
         ]
       },
       {
-        label: 'Settings',
+        label: 'System & Settings',
         items: [
           { label: 'Settings', icon: 'pi pi-cog', routerLink: '/app/settings', command: () => { this.sidebarVisible = false; } },
-          { label: 'Undo centre', icon: 'pi pi-undo', routerLink: '/app/undo', command: () => { this.sidebarVisible = false; } },
-          { label: 'Tips & how-tos', icon: 'pi pi-lightbulb', routerLink: '/app/tips', command: () => { this.sidebarVisible = false; } },
+          { label: 'Merge Duplicates', icon: 'pi pi-sync', routerLink: '/app/merge-duplicates', command: () => { this.sidebarVisible = false; } },
+          { label: 'Undo Centre', icon: 'pi pi-undo', routerLink: '/app/undo', command: () => { this.sidebarVisible = false; } },
+          { label: 'Tips & How-Tos', icon: 'pi pi-lightbulb', routerLink: '/app/tips', command: () => { this.sidebarVisible = false; } },
           { label: 'Feedback Hub', icon: 'pi pi-comments', routerLink: '/app/issues', command: () => { this.sidebarVisible = false; } },
-          { label: 'Merge Duplicates', icon: 'pi pi-sync', routerLink: '/app/merge-duplicates', command: () => { this.sidebarVisible = false; } }
         ]
       }
     ];

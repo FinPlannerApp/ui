@@ -62,7 +62,7 @@
           <div class="field">
             <label class="text-sm text-secondary">Which account?</label>
             <p-select [options]="accountOptions()" [ngModel]="formAccountId()" (ngModelChange)="formAccountId.set($event)"
-              optionLabel="label" optionValue="value" placeholder="Select an account" appendTo="body" class="w-full"></p-select>
+              optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Select an account" appendTo="body" class="w-full"></p-select>
             <p class="text-xs text-secondary mt-1 mb-0">
               Progress follows this account's balance, so it updates by itself as you deposit and spend. Best for an account you keep only for this goal, such as an emergency fund.
             </p>
@@ -81,7 +81,7 @@
           <div class="field">
             <label class="text-sm text-secondary">Which bucket?</label>
             <p-select [options]="bucketOptions()" [ngModel]="formBucketId()" (ngModelChange)="formBucketId.set($event)"
-              optionLabel="label" optionValue="value" placeholder="Select a bucket" appendTo="body" class="w-full"></p-select>
+              optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Select a bucket" appendTo="body" class="w-full"></p-select>
             <p class="text-xs text-secondary mt-1 mb-0">
               Progress will automatically match whatever's allocated to this bucket — no manual updates needed.
             </p>

@@ -16,7 +16,7 @@
                 @if (showCategoryFilter()) {
                 <p-select [options]="categories()" [ngModel]="selectedCategoryId()"
                     (ngModelChange)="selectedCategoryId.set($event); onSearch()" optionLabel="name" optionValue="id"
-                    placeholder="Filter Category" [showClear]="true" class="w-full sm:w-60 p-inputtext-sm" appendTo="body"></p-select>
+                    [filter]="true" filterBy="name" placeholder="Filter Category" [showClear]="true" class="w-full sm:w-60 p-inputtext-sm" appendTo="body"></p-select>
                 }
                 <div class="flex gap-2 items-center grow min-w-0">
                     <p-iconfield class="grow min-w-0">

@@ -65,7 +65,7 @@
           <div class="p-3.5 rounded-2xl flex flex-col gap-2.5 bg-indigo-500/5 border border-indigo-500/20">
             <span class="text-xs font-bold text-[var(--text-primary)]">Merge {{ mm.name }} into…</span>
             <p-select [options]="mergeTargets()" [ngModel]="mergeTargetId()" (ngModelChange)="mergeTargetId.set($event)"
-              optionLabel="label" optionValue="value" placeholder="Choose the person they really are" appendTo="body"
+              optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Choose the person they really are" appendTo="body"
               styleClass="w-full" class="w-full"></p-select>
             <div class="flex justify-end gap-2">
               <p-button label="Cancel" severity="secondary" [text]="true" size="small" (onClick)="cancelMerge()"></p-button>

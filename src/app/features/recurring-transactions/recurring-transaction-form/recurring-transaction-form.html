@@ -8,7 +8,7 @@
         <div class="col-span-12 md:col-span-6">
             <app-form-field label="Account" inputId="accountId" [control]="recurringForm.get('accountId')">
                 <p-select formControlName="accountId" [options]="accounts()" optionLabel="name" optionValue="id"
-                    placeholder="Select Account" appendTo="body" id="accountId">
+                    [filter]="true" filterBy="name" placeholder="Select Account" appendTo="body" id="accountId">
                 </p-select>
             </app-form-field>
         </div>
@@ -16,7 +16,7 @@
             <app-form-field label="Category" inputId="transactionCategoryId"
                 [control]="recurringForm.get('transactionCategoryId')">
                 <p-select formControlName="transactionCategoryId" [options]="categories()" optionLabel="name"
-                    optionValue="id" placeholder="Select Category" appendTo="body" id="transactionCategoryId">
+                    optionValue="id" [filter]="true" filterBy="name" placeholder="Select Category" appendTo="body" id="transactionCategoryId">
                 </p-select>
             </app-form-field>
         </div>
@@ -93,14 +93,14 @@
             @if (recurringForm.get('isSip')?.value) {
                 <app-form-field label="Which investment?" inputId="linkedInvestmentAccountId" [control]="recurringForm.get('linkedInvestmentAccountId')">
                     <p-select formControlName="linkedInvestmentAccountId" [options]="investmentAccounts()" optionLabel="name" optionValue="id"
-                        placeholder="Select investment (create it on the Investments page first)" appendTo="body" id="linkedInvestmentAccountId">
+                        [filter]="true" filterBy="name" placeholder="Select investment (create it on the Investments page first)" appendTo="body" id="linkedInvestmentAccountId">
                     </p-select>
                 </app-form-field>
             }
             @if (recurringForm.get('isLoanEmi')?.value) {
                 <app-form-field label="Which loan?" inputId="linkedLoanAccountId" [control]="recurringForm.get('linkedLoanAccountId')">
                     <p-select formControlName="linkedLoanAccountId" [options]="loanAccounts()" optionLabel="name" optionValue="id"
-                        placeholder="Select Loan Account" appendTo="body" id="linkedLoanAccountId">
+                        [filter]="true" filterBy="name" placeholder="Select Loan Account" appendTo="body" id="linkedLoanAccountId">
                     </p-select>
                 </app-form-field>
             }

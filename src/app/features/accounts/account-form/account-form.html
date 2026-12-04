@@ -11,23 +11,23 @@
   </app-form-field>
 
   @if (isEditMode) {
-    <p class="text-xs text-secondary -mt-2 mb-2">
-      To correct this account's balance, use "Adjust Balance" instead — it
-      keeps a record of the correction rather than silently changing this
-      number.
-    </p>
+  <p class="text-xs text-secondary -mt-2 mb-2">
+    To correct this account's balance, use "Adjust Balance" instead — it
+    keeps a record of the correction rather than silently changing this
+    number.
+  </p>
   }
 
   <app-form-field label="Category" inputId="accountCategory" [control]="accountForm.get('accountCategoryId')">
     <div class="flex gap-2 items-start">
       <p-select #categorySelect id="accountCategory" [options]="accountCategories()" formControlName="accountCategoryId"
-        optionLabel="name" optionValue="id" [showClear]="true" placeholder="Select or type to search" class="w-full flex-1"
-        appendTo="body" [filter]="true" (onFilter)="filterCategories($event)">
+        optionLabel="name" optionValue="id" [showClear]="true" placeholder="Select or type to search"
+        class="w-full flex-1" appendTo="body" [filter]="true" (onFilter)="filterCategories($event)">
       </p-select>
       @if (isNewCategory()) {
-        <p-button icon="pi pi-plus" [text]="true" [rounded]="true" severity="success"
-          pTooltip="Add '{{ currentFilter() }}' as a new category" tooltipPosition="top"
-          (onClick)="openCategoryModal()"></p-button>
+      <p-button icon="pi pi-plus" [text]="true" [rounded]="true" severity="success"
+        pTooltip="Add '{{ currentFilter() }}' as a new category" tooltipPosition="top"
+        (onClick)="openCategoryModal()"></p-button>
       }
     </div>
   </app-form-field>
@@ -38,147 +38,165 @@
   </app-form-field>
 
   @if (selectedAccountType() !== AccountType.CreditCard && selectedAccountType() !== AccountType.Loan) {
-    <app-form-field label="How should this count?" inputId="cashRole">
-      <p-select id="cashRole" [options]="cashRoleOptions" formControlName="cashRole"
-        optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
-    </app-form-field>
+  <app-form-field label="How should this count?" inputId="cashRole">
+    <p-select id="cashRole" [options]="cashRoleOptions" formControlName="cashRole" optionLabel="label"
+      optionValue="value" appendTo="body" class="w-full"></p-select>
+  </app-form-field>
   }
 
   <!-- Credit Card fields -->
   @if (selectedAccountType() === AccountType.CreditCard) {
-    <div class="grid grid-cols-12 gap-4 items-start">
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Card network" inputId="card-network">
-          <p-select inputId="card-network" ariaLabel="Card network" formControlName="cardNetwork"
-            [options]="cardNetworks"
-            (onChange)="accountForm.get('cardTier')?.reset()"
-            [showClear]="true" placeholder="Select network" appendTo="body"></p-select>
-        </app-form-field>
-        @if (accountForm.get('cardNetwork')?.value; as network) {
-          <app-form-field label="Card tier or product" inputId="card-tier" [control]="accountForm.get('cardTier')">
-            <p-autocomplete inputId="card-tier" ariaLabel="Card tier or product" formControlName="cardTier"
-              [suggestions]="cardTierSuggestions()" (completeMethod)="searchCardTiers(network, $event.query)"
-              [dropdown]="network !== 'Other'" dropdownMode="blank" [minQueryLength]="0"
-              placeholder="Select or enter a variant" appendTo="body" />
-          </app-form-field>
-        }
-        <app-form-field label="Credit Limit" inputId="creditLimit">
-          <p-inputNumber id="creditLimit" formControlName="creditLimit" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Minimum Due" inputId="minimumDueAmount">
-          <p-inputNumber id="minimumDueAmount" formControlName="minimumDueAmount" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Payment Due Date" inputId="dueDate">
-          <p-datepicker id="dueDate" formControlName="dueDate" [showIcon]="true" placeholder="Select due date" appendTo="body" class="w-full"></p-datepicker>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Statement Closing Date" inputId="statementClosingDate">
-          <p-datepicker id="statementClosingDate" formControlName="statementClosingDate" [showIcon]="true" placeholder="Select statement date" appendTo="body" class="w-full"></p-datepicker>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Annual Fee" inputId="annualFee">
-          <p-inputNumber id="annualFee" formControlName="annualFee" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Interest Rate / APR (%)" inputId="cardInterestRate">
-          <p-inputNumber id="cardInterestRate" formControlName="cardInterestRate" suffix="%" [minFractionDigits]="2" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
+  <div class="grid grid-cols-12 gap-4 items-start">
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Card network" inputId="card-network">
+        <p-select inputId="card-network" ariaLabel="Card network" formControlName="cardNetwork" [options]="cardNetworks"
+          (onChange)="accountForm.get('cardTier')?.reset()" [showClear]="true" placeholder="Select network"
+          appendTo="body"></p-select>
+      </app-form-field>
+      @if (accountForm.get('cardNetwork')?.value; as network) {
+      <app-form-field label="Card tier or product" inputId="card-tier" [control]="accountForm.get('cardTier')">
+        <p-autocomplete inputId="card-tier" ariaLabel="Card tier or product" formControlName="cardTier"
+          [suggestions]="cardTierSuggestions()" (completeMethod)="searchCardTiers(network, $event.query)"
+          [dropdown]="network !== 'Other'" dropdownMode="blank" [minQueryLength]="0"
+          placeholder="Select or enter a variant" appendTo="body" />
+      </app-form-field>
+      }
+      <app-form-field label="Credit Limit" inputId="creditLimit">
+        <p-inputNumber id="creditLimit" formControlName="creditLimit" mode="currency" currency="INR" locale="en-IN"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
     </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Minimum Due" inputId="minimumDueAmount">
+        <p-inputNumber id="minimumDueAmount" formControlName="minimumDueAmount" mode="currency" currency="INR"
+          locale="en-IN" class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Payment Due Date" inputId="dueDate">
+        <p-datepicker id="dueDate" formControlName="dueDate" [showIcon]="true" placeholder="Select due date"
+          appendTo="body" class="w-full"></p-datepicker>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Statement Closing Date" inputId="statementClosingDate">
+        <p-datepicker id="statementClosingDate" formControlName="statementClosingDate" [showIcon]="true"
+          placeholder="Select statement date" appendTo="body" class="w-full"></p-datepicker>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Annual Fee" inputId="annualFee">
+        <p-inputNumber id="annualFee" formControlName="annualFee" mode="currency" currency="INR" locale="en-IN"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest Rate / APR (%)" inputId="cardInterestRate">
+        <p-inputNumber id="cardInterestRate" formControlName="cardInterestRate" suffix="%" [minFractionDigits]="2"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+  </div>
   }
 
   <!-- Loan fields -->
   @if (selectedAccountType() === AccountType.Loan) {
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Principal Amount" inputId="principalAmount">
-          <p-inputNumber id="principalAmount" formControlName="principalAmount" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Interest Rate (%)" inputId="loanInterestRate">
-          <p-inputNumber id="loanInterestRate" formControlName="loanInterestRate" suffix="%" [minFractionDigits]="2" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="EMI Amount" inputId="emiAmount">
-          <p-inputNumber id="emiAmount" formControlName="emiAmount" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Tenure (months)" inputId="tenureMonths">
-          <p-inputNumber id="tenureMonths" formControlName="tenureMonths" [useGrouping]="false" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Next EMI Due Date" inputId="nextEmiDueDate">
-          <p-datepicker id="nextEmiDueDate" formControlName="nextEmiDueDate" [showIcon]="true" appendTo="body" class="w-full"></p-datepicker>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Loan Start Date" inputId="loanStartDate">
-          <p-datepicker id="loanStartDate" formControlName="loanStartDate" [showIcon]="true" appendTo="body" class="w-full"></p-datepicker>
-        </app-form-field>
-      </div>
-      <div class="col-span-12">
-        <app-form-field label="Designated Paying Account (for shortfall warnings)" inputId="designatedPayingAccountId">
-          <p-select id="designatedPayingAccountId" [options]="payingAccountOptions()" formControlName="designatedPayingAccountId"
-            optionLabel="label" optionValue="value" [showClear]="true" placeholder="Select account (optional)" appendTo="body" class="w-full"></p-select>
-        </app-form-field>
-      </div>
+  <div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Principal Amount" inputId="principalAmount">
+        <p-inputNumber id="principalAmount" formControlName="principalAmount" mode="currency" currency="INR"
+          locale="en-IN" class="w-full"></p-inputNumber>
+      </app-form-field>
     </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest Rate (%)" inputId="loanInterestRate">
+        <p-inputNumber id="loanInterestRate" formControlName="loanInterestRate" suffix="%" [minFractionDigits]="2"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="EMI Amount" inputId="emiAmount">
+        <p-inputNumber id="emiAmount" formControlName="emiAmount" mode="currency" currency="INR" locale="en-IN"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Tenure (months)" inputId="tenureMonths">
+        <p-inputNumber id="tenureMonths" formControlName="tenureMonths" [useGrouping]="false"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Next EMI Due Date" inputId="nextEmiDueDate">
+        <p-datepicker id="nextEmiDueDate" formControlName="nextEmiDueDate" [showIcon]="true" appendTo="body"
+          class="w-full"></p-datepicker>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Loan Start Date" inputId="loanStartDate">
+        <p-datepicker id="loanStartDate" formControlName="loanStartDate" [showIcon]="true" appendTo="body"
+          class="w-full"></p-datepicker>
+      </app-form-field>
+    </div>
+    <div class="col-span-12">
+      <app-form-field label="Designated Paying Account (for shortfall warnings)" inputId="designatedPayingAccountId">
+        <p-select id="designatedPayingAccountId" [options]="payingAccountOptions()"
+          formControlName="designatedPayingAccountId" optionLabel="label" optionValue="value" [filter]="true"
+          filterBy="label" [showClear]="true" placeholder="Select account (optional)" appendTo="body"
+          class="w-full"></p-select>
+      </app-form-field>
+    </div>
+  </div>
   }
 
   <!-- Bank fields -->
   @if (selectedAccountType() === AccountType.Bank) {
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Interest Rate (%)" inputId="bankInterestRate">
-          <p-inputNumber id="bankInterestRate" formControlName="bankInterestRate" suffix="%" [minFractionDigits]="2" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Interest Frequency" inputId="interestFrequency">
-          <p-select id="interestFrequency" [options]="interestFrequencyOptions" formControlName="interestFrequency"
-            optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Interest credited on day of month" inputId="interestCreditDay">
-          <p-inputNumber id="interestCreditDay" formControlName="interestCreditDay" [min]="1" [max]="31" [useGrouping]="false" placeholder="e.g. 1 (blank = last day)" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
-      <div class="col-span-12 md:col-span-6 flex items-end">
-        <label class="flex items-start gap-2 text-sm pb-2">
-          <p-checkbox formControlName="autoPostInterest" [binary]="true" inputId="autoPostInterest"></p-checkbox>
-          <span>Record the estimated interest automatically on that day <span class="block text-xs opacity-70">You can edit the entry to match your bank's actual credit.</span></span>
-        </label>
-      </div>
-      <div class="col-span-12 md:col-span-6">
-        <app-form-field label="Minimum Balance" inputId="minimumBalance">
-          <p-inputNumber id="minimumBalance" formControlName="minimumBalance" mode="currency" currency="INR" locale="en-IN" class="w-full"></p-inputNumber>
-        </app-form-field>
-      </div>
+  <div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest Rate (%)" inputId="bankInterestRate">
+        <p-inputNumber id="bankInterestRate" formControlName="bankInterestRate" suffix="%" [minFractionDigits]="2"
+          class="w-full"></p-inputNumber>
+      </app-form-field>
     </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest Frequency" inputId="interestFrequency">
+        <p-select id="interestFrequency" [options]="interestFrequencyOptions" formControlName="interestFrequency"
+          optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Interest credited on day of month" inputId="interestCreditDay">
+        <p-inputNumber id="interestCreditDay" formControlName="interestCreditDay" [min]="1" [max]="31"
+          [useGrouping]="false" placeholder="e.g. 1 (blank = last day)" class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6 flex items-end">
+      <label class="flex items-start gap-2 text-sm pb-2">
+        <p-checkbox formControlName="autoPostInterest" [binary]="true" inputId="autoPostInterest"></p-checkbox>
+        <span>Record the estimated interest automatically on that day <span class="block text-xs opacity-70">You can
+            edit the entry to match your bank's actual credit.</span></span>
+      </label>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Minimum Balance" inputId="minimumBalance">
+        <p-inputNumber id="minimumBalance" formControlName="minimumBalance" mode="currency" currency="INR"
+          locale="en-IN" class="w-full"></p-inputNumber>
+      </app-form-field>
+    </div>
+  </div>
   }
 
   @if (accountForm.get('accountCategoryId')?.value && selectedAccountType() === null) {
-    <p class="text-sm text-secondary mt-2">
-      This category doesn't have a type set yet, so there are no
-      type-specific fields to show. You can set one from the Account
-      Categories screen.
-    </p>
+  <p class="text-sm text-secondary mt-2">
+    This category doesn't have a type set yet, so there are no
+    type-specific fields to show. You can set one from the Account
+    Categories screen.
+  </p>
   }
 
   <div class="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-[var(--glass-border)]">
-    @if (!embedded) { <p-button label="Cancel" icon="pi pi-times" [text]="true" severity="secondary" (onClick)="cancel()"></p-button> }
+    @if (!embedded) { <p-button label="Cancel" icon="pi pi-times" [text]="true" severity="secondary"
+      (onClick)="cancel()"></p-button> }
     <p-button [label]="isEditMode ? 'Save changes' : 'Create Account'"
       [icon]="isEditMode ? 'pi pi-check' : 'pi pi-plus'" type="submit" [loading]="isSubmitting()"
       [disabled]="accountForm.invalid"></p-button>

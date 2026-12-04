@@ -27,6 +27,7 @@ export interface TransferRequest {
     date: string;
     destinationAccountId: number;
     description?: string;
+    transactionCategoryId?: number | null;
 }
 
 export interface SwitchTransactionAccountRequest {

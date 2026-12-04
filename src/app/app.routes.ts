@@ -131,7 +131,33 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/data-health/data-health').then(m => m.DataHealth)
       },
       {
+        path: 'accounts/bank',
+        data: { accountScope: 'bank' },
+        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
+        path: 'accounts/cards',
+        data: { accountScope: 'card' },
+        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
+        path: 'accounts/loans',
+        data: { accountScope: 'loan' },
+        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
+        path: 'accounts/wallets',
+        data: { accountScope: 'wallet' },
+        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
+        path: 'accounts/investments',
+        data: { accountScope: 'investment' },
+        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
         path: 'accounts',
+        data: { accountScope: 'all' },
         loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
       },
       {

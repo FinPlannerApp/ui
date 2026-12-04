@@ -133,7 +133,7 @@
     </div>
     <div class="p-3 rounded-xl border border-[var(--surface-border)] flex flex-col gap-2">
       <label class="flex flex-col gap-1 text-sm">Pay from (bank, card or cash)
-        <p-select [options]="payAccounts()" optionLabel="label" optionValue="value" [(ngModel)]="form.payFromAccountId" [showClear]="true" placeholder="Not linked" appendTo="body"></p-select></label>
+        <p-select [options]="payAccounts()" optionLabel="label" optionValue="value" [(ngModel)]="form.payFromAccountId" [filter]="true" filterBy="label" [showClear]="true" placeholder="Not linked" appendTo="body"></p-select></label>
       @if (form.payFromAccountId && form.premiumFrequency !== 4) {
         <label class="flex items-start gap-2 text-sm"><p-checkbox [(ngModel)]="form.autoRecord" [binary]="true"></p-checkbox>
           <span>Record the premium automatically on each due date<span class="block text-xs text-[var(--text-muted)]">It is posted as an expense on that account (a credit card's bill goes up), under "Insurance", and shows in Recurring as a must-pay obligation.</span></span></label>

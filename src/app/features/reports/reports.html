@@ -132,7 +132,7 @@
       @if (selectedType === 'account-statement') {
         <app-form-field label="Account" inputId="accountId">
           <p-select formControlName="accountId" [options]="accountState.accounts()" optionLabel="name"
-            optionValue="id" placeholder="Select an account" appendTo="body" id="accountId">
+            optionValue="id" [filter]="true" filterBy="name" placeholder="Select an account" appendTo="body" id="accountId">
           </p-select>
         </app-form-field>
       }

@@ -236,17 +236,17 @@
       <div class="flex flex-col gap-1">
         <label class="text-[0.7rem] font-bold text-[var(--text-muted)] uppercase">Category</label>
         <p-select [options]="categoryFilterOptions()" [ngModel]="fCategory()" (ngModelChange)="fCategory.set($event); onFilterChange()"
-          optionLabel="label" optionValue="value" placeholder="Any" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
+          optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Any" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-[0.7rem] font-bold text-[var(--text-muted)] uppercase">Paid by</label>
         <p-select [options]="memberFilterOptions()" [ngModel]="fPayerId()" (ngModelChange)="fPayerId.set($event); onFilterChange()"
-          optionLabel="label" optionValue="value" placeholder="Anyone" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
+          optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Anyone" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-[0.7rem] font-bold text-[var(--text-muted)] uppercase">Shared with</label>
         <p-select [options]="memberFilterOptions()" [ngModel]="fParticipantId()" (ngModelChange)="fParticipantId.set($event); onFilterChange()"
-          optionLabel="label" optionValue="value" placeholder="Anyone" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
+          optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Anyone" [showClear]="true" appendTo="body" styleClass="w-full" class="w-full"></p-select>
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-[0.7rem] font-bold text-[var(--text-muted)] uppercase">Sort by</label>
@@ -823,7 +823,7 @@
 
       @if (!splitPayment()) {
       <p-select [options]="memberOptions()" [ngModel]="expPayerId()" (ngModelChange)="expPayerId.set($event)"
-        optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
+        optionLabel="label" optionValue="value" [filter]="true" filterBy="label" appendTo="body" class="w-full"></p-select>
       } @else {
       <div class="flex flex-col gap-2">
         @for (row of expPayers(); track $index) {
@@ -831,7 +831,7 @@
           <div class="flex-1 min-w-0">
             <p-select [options]="memberOptions()" [ngModel]="row.memberId"
               (ngModelChange)="updatePayerRow($index, { memberId: $event })" optionLabel="label" optionValue="value"
-              appendTo="body" styleClass="w-full" class="w-full" placeholder="Who paid"></p-select>
+              [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" class="w-full" placeholder="Who paid"></p-select>
           </div>
           <div class="w-28 sm:w-36 shrink-0">
             <p-inputNumber [ngModel]="row.amount" (ngModelChange)="updatePayerRow($index, { amount: $event })"
@@ -1074,7 +1074,7 @@
     <div class="flex flex-col gap-1.5">
       <label class="text-xs sm:text-sm text-[var(--text-muted)] font-medium">Import into which account?</label>
       <p-select [options]="accountState.accounts()" [ngModel]="importAccountId()"
-        (ngModelChange)="importAccountId.set($event)" optionLabel="name" optionValue="id" placeholder="Select account"
+        (ngModelChange)="importAccountId.set($event)" optionLabel="name" optionValue="id" [filter]="true" filterBy="name" placeholder="Select account"
         appendTo="body" class="w-full"></p-select>
     </div>
   </div>
