@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { AccountState } from '../../../core/state/account-state.service';
 import { AccountType } from '../../../core/models/account-type.model';
 import { cardMinimum, emi, flatRateEmi, loanProgress, minimumOnlyPayoff, payoff, yearsMonths } from '../../../core/utils/debt-math';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
-import { ACCOUNTS_TABS } from '../accounts-tabs';
+import { AccountScope, tabsForScope } from '../accounts-tabs';
 
 /** Loan and card what-ifs: nothing is saved or changed, it only shows what different choices would cost. */
 @Component({
@@ -17,14 +18,16 @@ import { ACCOUNTS_TABS } from '../accounts-tabs';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WhatIfPage implements OnInit {
+  private route = inject(ActivatedRoute);
   private accountState = inject(AccountState);
-  readonly tabs = ACCOUNTS_TABS;
+  readonly scope = (this.route.snapshot.data['accountScope'] as AccountScope) ?? 'all';
+  readonly tabs = tabsForScope(this.scope);
   readonly ym = yearsMonths;
 
   loans = computed(() => this.accountState.accounts().filter((a: any) => a.accountType === AccountType.Loan));
   cards = computed(() => this.accountState.accounts().filter((a: any) => a.accountType === AccountType.CreditCard));
 
-  mode = signal<'loan' | 'card'>('loan');
+  mode = signal<'loan' | 'card'>(this.scope === 'card' ? 'card' : 'loan');
 
   // ── Loan inputs ──
   loanOutstanding = signal<number | null>(1_000_000);

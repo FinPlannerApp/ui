@@ -7,8 +7,8 @@
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <!-- Account Title & Back Arrow (Clean Alignment) -->
     <div class="flex items-start sm:items-center gap-3 min-w-0">
-      <a routerLink="/app/accounts"
-         pTooltip="Back to Accounts"
+      <a [routerLink]="returnTo()"
+         [pTooltip]="'Back to ' + returnLabel()"
          class="no-underline text-[var(--text-muted)] hover:text-[var(--primary-color)] transition-colors p-2.5 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center shrink-0 mt-1 sm:mt-0">
         <i class="pi pi-arrow-left text-lg"></i>
       </a>
@@ -33,9 +33,16 @@
       </div>
     </div>
 
-    <!-- Action Buttons (Refresh + Adjust Balance + New Transaction) -->
+    <!-- Action Buttons (Refresh + Settings + Adjust Balance + New Transaction) -->
     <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end">
-      <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" pTooltip="Refresh Transactions" (onClick)="loadData()"></p-button>
+      <div class="flex items-center gap-1">
+        <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" pTooltip="Refresh Transactions" (onClick)="loadData()"></p-button>
+        @if (accountId() !== null) {
+          <a [routerLink]="['/app/accounts', accountId(), 'settings']" [state]="{ returnTo: returnTo() }" class="no-underline">
+            <p-button icon="pi pi-cog" [text]="true" [rounded]="true" pTooltip="Account Settings" aria-label="Account Settings"></p-button>
+          </a>
+        }
+      </div>
       <div class="flex items-center gap-2">
         @if (currentAccount()) {
           <p-button label="Adjust Balance" icon="pi pi-sliders-h" severity="warn" [outlined]="true" (onClick)="openAdjustBalance()" styleClass="rounded-xl font-bold px-3 py-2 text-xs sm:text-sm"></p-button>
@@ -47,8 +54,8 @@
 
   <app-undo-banner [accountId]="accountId()" />
 
-  <!-- Financial Overview KPI Stat Cards -->
-  @if (summary()) {
+  <!-- Financial Overview KPI Stat Cards (Bank / Wallet / Investment — hidden for CC & Loan which have dedicated overview cards) -->
+  @if (summary() && currentAccount()?.accountType !== AccountType.CreditCard && currentAccount()?.accountType !== AccountType.Loan) {
     <div class="grid grid-cols-12 gap-4">
       <div class="col-span-12 sm:col-span-6 lg:col-span-3">
         <app-stat-card
@@ -61,9 +68,6 @@
       </div>
 
       <div class="col-span-12 sm:col-span-6 lg:col-span-3">
-        @if (currentAccount()?.creditCardDetails) {
-          <app-credit-utilization [account]="currentAccount()!" />
-        } @else {
         <app-stat-card
           [label]="currentAccount()?.isLiability ? 'Card Balance' : 'Closing Balance'"
           [value]="(Math.abs(summary()?.currentBalance || 0) | currency:'INR':'symbol':'1.2-2')!"
@@ -71,7 +75,6 @@
           icon="pi pi-wallet"
           [variant]="currentAccount()?.isLiability && (summary()?.currentBalance || 0) !== 0 ? 'danger' : 'info'">
         </app-stat-card>
-        }
       </div>
 
       <div class="col-span-12 sm:col-span-6 lg:col-span-3">
@@ -98,156 +101,20 @@
 
   <!-- Account Type Specific Sub-Card (Credit Card / Loan / Bank Interest) -->
   @if (currentAccount(); as account) {
-    @if (account.creditCardDetails; as details) {
-      <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30 bg-gradient-to-r from-purple-950/20 via-purple-900/10 to-black/20 shadow-lg">
-        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center">
-              <i class="pi pi-credit-card text-purple-300 text-base"></i>
-            </div>
-            <span class="font-extrabold text-sm sm:text-base text-purple-200">Credit Card Overview</span>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <p-button label="Record Statement Bill" icon="pi pi-receipt" severity="help" [outlined]="true" size="small" (onClick)="openRecordCcBill()" styleClass="rounded-xl font-bold px-3 py-1.5 text-xs"></p-button>
-            <p-button label="Pay Bill" icon="pi pi-wallet" severity="success" [outlined]="true" size="small" (onClick)="openPayCcBill()" styleClass="rounded-xl font-bold px-3 py-1.5 text-xs"></p-button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 text-xs">
-          <!-- Latest Bill Amount -->
-          <div>
-            <span class="text-[var(--text-muted)] font-semibold block mb-0.5">Recorded Bill Amount</span>
-            @if (ccBreakdown()?.latestBillAmount !== null && ccBreakdown()?.latestBillAmount !== undefined) {
-              <div class="flex flex-col items-start gap-1">
-                <span class="font-black text-white text-sm sm:text-base">{{ ccBreakdown()!.latestBillAmount | currency:'INR':'symbol':'1.0-0' }}</span>
-                @if (ccBreakdown()?.latestBillIsPaid) {
-                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold flex items-center gap-1 border border-emerald-500/30">
-                    <i class="pi pi-check-circle"></i> Obligation Cleared
-                  </span>
-                } @else if ((ccBreakdown()?.totalPaidForCycle ?? 0) > 0) {
-                  <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                    {{ ccBreakdown()!.totalPaidForCycle | currency:'INR':'symbol':'1.0-0' }} Paid ({{ ccBreakdown()!.remainingBillAmount | currency:'INR':'symbol':'1.0-0' }} Pending)
-                  </span>
-                } @else {
-                  <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                    Unpaid ({{ ccBreakdown()!.latestBillAmount | currency:'INR':'symbol':'1.0-0' }} Pending)
-                  </span>
-                }
-              </div>
-            } @else if (ccBreakdown()?.statementOutstanding) {
-              <span class="font-black text-white text-sm sm:text-base">{{ ccBreakdown()!.statementOutstanding | currency:'INR':'symbol':'1.0-0' }}</span>
-            } @else {
-              <span class="font-bold text-white text-sm">—</span>
-            }
-          </div>
-
-          <!-- Minimum Due -->
-          <div>
-            <span class="text-[var(--text-muted)] font-semibold block mb-0.5">Minimum Due</span>
-            <div class="flex flex-col items-start gap-1">
-              <span class="font-black text-sm sm:text-base" [class.text-emerald-400]="ccBreakdown()?.isMinimumDuePaid" [class.text-rose-400]="!ccBreakdown()?.isMinimumDuePaid">
-                {{ (ccBreakdown()?.minimumDueAmount ?? details.minimumDueAmount) ? ((ccBreakdown()?.minimumDueAmount ?? details.minimumDueAmount) | currency:'INR':'symbol':'1.0-0') : '—' }}
-              </span>
-              @if ((ccBreakdown()?.minimumDueAmount ?? details.minimumDueAmount) && (ccBreakdown()?.minimumDueAmount ?? details.minimumDueAmount) > 0) {
-                @if (ccBreakdown()?.isMinimumDuePaid || ccBreakdown()?.latestBillIsPaid) {
-                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold flex items-center gap-1 border border-emerald-500/30">
-                    <i class="pi pi-check text-[9px]"></i> Min Due Paid
-                  </span>
-                } @else {
-                  <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-500/30">
-                    Unpaid
-                  </span>
-                }
-              }
-            </div>
-          </div>
-
-          <!-- Due Date -->
-          <div>
-            <span class="text-[var(--text-muted)] font-semibold block mb-0.5">Due Date</span>
-            <span class="font-bold text-amber-300 text-sm sm:text-base">
-              {{ (ccBreakdown()?.dueDate ?? details.dueDate) ? ((ccBreakdown()?.dueDate ?? details.dueDate) | date:'mediumDate') : '—' }}
-            </span>
-          </div>
-
-          <!-- Interest Rate -->
-          @if (details.interestRate) {
-            <div>
-              <span class="text-[var(--text-muted)] font-semibold block mb-0.5">Interest Rate</span>
-              <span class="font-bold text-white text-sm sm:text-base">{{ details.interestRate }}% APR</span>
-            </div>
-          }
-        </div>
-
-        <!-- Cashback Insights by App (Interactive Clickable Chips) -->
-        @if (cashbackInsights(); as insights) {
-          @if (insights.byApp.length > 0 || insights.unclaimedWalletCashback > 0) {
-            <div class="mt-4 pt-3 border-t border-purple-500/20 flex flex-col gap-2">
-              <div class="flex items-center justify-between text-xs font-bold text-purple-300 flex-wrap gap-2">
-                <span class="flex items-center gap-1.5">
-                  <i class="pi pi-sparkles text-amber-300"></i> Cashback Insights by App
-                  <span class="text-[11px] font-normal text-[var(--text-muted)]">(Click app for details)</span>
-                </span>
-                @if (insights.unclaimedWalletCashback > 0) {
-                  <span class="text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">
-                    Unclaimed Wallet Cashback: {{ insights.unclaimedWalletCashback | currency:'INR' }}
-                  </span>
-                }
-              </div>
-
-              <div class="flex items-center gap-2.5 flex-wrap">
-                @for (app of insights.byApp; track app.paymentAppName) {
-                  <button type="button" (click)="selectedCashbackAppDetail.set(app)"
-                          class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-white/10 hover:border-purple-500/40 flex items-center gap-2 text-xs transition-all cursor-pointer group shadow-sm">
-                    <span class="font-bold text-white group-hover:text-purple-200">{{ app.paymentAppName }}</span>
-                    <span class="font-extrabold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/20">{{ app.effectiveRatePercent }}%</span>
-                    <span class="text-[10px] text-[var(--text-muted)] font-medium">({{ app.paymentCount }} pay)</span>
-                    <i class="pi pi-info-circle text-[10px] text-purple-300/70 group-hover:text-purple-200 ml-0.5"></i>
-                  </button>
-                }
-              </div>
-            </div>
-          }
-        }
-      </div>
-      @if (accountId() !== null) {
-        <app-cc-history [accountId]="accountId()!" [selectedDate]="activeCycle()?.from ?? selectedDate()" [refreshKey]="ccBreakdown()" />
-      }
+    @if (account.accountType === AccountType.CreditCard) {
+      <app-cc-ledger-overview
+        [account]="account"
+        [ccBreakdown]="ccBreakdown()"
+        [selectedDate]="activeCycle()?.from ?? selectedDate()"
+        [returnTo]="returnTo()"
+        (recordBill)="openRecordCcBill()"
+        (payBill)="openPayCcBill()" />
     }
 
-    @if (account.loanDetails; as details) {
-      <div class="glass-card p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5">
-        <div class="flex items-center gap-2 mb-3">
-          <i class="pi pi-building-columns text-amber-400 text-lg"></i>
-          <span class="font-bold text-sm text-amber-300">Loan Overview</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          @if (details.principalAmount) {
-            <div>
-              <span class="text-[var(--text-muted)] block">Principal Amount</span>
-              <span class="font-bold text-white text-sm">{{ details.principalAmount | currency:'INR':'symbol':'1.0-0' }}</span>
-            </div>
-          }
-          @if (details.emiAmount) {
-            <div>
-              <span class="text-[var(--text-muted)] block">Monthly EMI</span>
-              <span class="font-bold text-amber-400 text-sm">{{ details.emiAmount | currency:'INR':'symbol':'1.0-0' }}</span>
-            </div>
-          }
-          @if (details.nextEmiDueDate) {
-            <div>
-              <span class="text-[var(--text-muted)] block">Next Due Date</span>
-              <span class="font-bold text-cyan-300 text-sm">{{ details.nextEmiDueDate | date:'mediumDate' }}</span>
-            </div>
-          }
-          @if (details.interestRate) {
-            <div>
-              <span class="text-[var(--text-muted)] block">Interest Rate</span>
-              <span class="font-bold text-white text-sm">{{ details.interestRate }}%</span>
-            </div>
-          }
-        </div>
-      </div>
+    @if (account.accountType === AccountType.Loan) {
+      <app-loan-ledger-overview
+        [account]="account"
+        [returnTo]="returnTo()" />
     }
 
     @if (account.bankAccountDetails; as details) {
@@ -304,8 +171,8 @@
   }
 
   @if (!showInterest()) {
-  <!-- Savings Buckets Section -->
-  @if (bucketBreakdown(); as breakdown) {
+  <!-- Savings Buckets Section (Bank accounts only) -->
+  @if (currentAccount()?.accountType === AccountType.Bank && bucketBreakdown(); as breakdown) {
     <div class="glass-card p-4 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 flex flex-col gap-3">
       <!-- Header Row (Stack on mobile so title never gets cut off to 'Saving...') -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 w-full">
@@ -388,9 +255,9 @@
 
   <!-- Unified Filter & Toolbar Controls (Grid Math Prevents Any Overlapping/Overflowing) -->
   <div class="glass-card p-4 rounded-2xl">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 w-full items-center">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 w-full items-start">
       
-      <!-- Month Picker (Full on mobile, 4 cols on tablet, 3 cols on desktop) -->
+      <!-- Month Picker / Statement Cycle / Loan All-Time Toggle -->
       <div class="md:col-span-4 lg:col-span-3">
         @if (isCardWithCycles()) {
           <p-select
@@ -402,9 +269,10 @@
             styleClass="w-full h-10"
             class="w-full block h-10 p-inputtext-sm rounded-xl"
             appendTo="body" />
-          <div class="mt-1 text-[11px]" style="color:var(--text-dim)">
-            Statement cycle · spent <b>{{ cycleSpend() | currency:'INR':'symbol':'1.0-0' }}</b>
-            @if (activeCycle()?.statementAmount != null) { · statement bill {{ activeCycle()!.statementAmount | currency:'INR':'symbol':'1.0-0' }} }
+        } @else if (currentAccount()?.accountType === AccountType.Loan && loanAllTime()) {
+          <div class="flex items-center justify-between h-10 px-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs">
+            <span class="font-bold text-amber-200"><i class="pi pi-history mr-1.5"></i>All Past Payments</span>
+            <button type="button" (click)="toggleLoanAllTime()" class="bg-transparent border-0 text-[var(--primary-color)] font-semibold cursor-pointer p-0 text-xs underline">Filter month</button>
           </div>
         } @else {
         <p-datepicker
@@ -420,6 +288,11 @@
           class="w-full block"
           appendTo="body">
         </p-datepicker>
+        @if (currentAccount()?.accountType === AccountType.Loan) {
+          <div class="mt-1 text-[11px] text-[var(--text-muted)]">
+            <button type="button" (click)="toggleLoanAllTime()" class="bg-transparent border-0 text-[var(--primary-color)] cursor-pointer p-0 underline">Show all past payments</button>
+          </div>
+        }
         }
       </div>
 
@@ -457,6 +330,12 @@
       </div>
 
     </div>
+    @if (isCardWithCycles()) {
+      <div class="mt-2 text-[11px]" style="color:var(--text-dim)">
+        Statement cycle · spent <b>{{ cycleSpend() | currency:'INR':'symbol':'1.0-0' }}</b>
+        @if (activeCycle()?.statementAmount != null) { · statement bill {{ activeCycle()!.statementAmount | currency:'INR':'symbol':'1.0-0' }} }
+      </div>
+    }
   </div>
 
   <!-- Saved filters -->
@@ -488,8 +367,8 @@
     } @else {
       <app-empty-state
         icon="pi pi-receipt"
-        title="No Transactions Found"
-        [description]="'No transactions recorded for this account in ' + (activeCycle()?.label || (selectedDate() | date:'MMMM yyyy'))"
+        [title]="currentAccount()?.accountType === AccountType.Loan ? 'No Loan Payments Found' : 'No Transactions Found'"
+        [description]="currentAccount()?.accountType === AccountType.Loan && loanAllTime() ? 'No past EMI or principal payments recorded for this loan yet.' : ('No transactions recorded for this account in ' + (activeCycle()?.label || (selectedDate() | date:'MMMM yyyy')))"
         actionLabel="Add Transaction"
         (onAction)="showTransactionForm()">
       </app-empty-state>
@@ -605,49 +484,4 @@
   }
   }
 
-  <!-- Cashback App Detail Modal -->
-  @if (selectedCashbackAppDetail(); as app) {
-    <p-dialog
-      [header]="app.paymentAppName + ' — Cashback Details'"
-      [visible]="true"
-      (visibleChange)="selectedCashbackAppDetail.set(null)"
-      [modal]="true"
-      [style]="{ width: '90vw', maxWidth: '480px' }"
-      [draggable]="false"
-      [resizable]="false"
-      appendTo="body">
-      <div class="flex flex-col gap-4 p-1">
-        <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-900/30 to-emerald-900/20 border border-purple-500/30 flex items-center justify-between">
-          <div class="flex flex-col">
-            <span class="text-xs font-bold uppercase text-purple-300">Payment App</span>
-            <span class="text-xl font-extrabold text-white">{{ app.paymentAppName }}</span>
-          </div>
-          <div class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black text-lg">
-            {{ app.effectiveRatePercent }}%
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 text-xs">
-          <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-1">
-            <span class="text-[var(--text-muted)] font-semibold">Total Cashback Earned</span>
-            <span class="text-base font-black text-amber-400">{{ (app.totalCashback ?? app.totalCashbackEarned) | currency:'INR' }}</span>
-          </div>
-
-          <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-1">
-            <span class="text-[var(--text-muted)] font-semibold">Total Payments</span>
-            <span class="text-base font-black text-white">{{ app.paymentCount }} payments</span>
-          </div>
-
-          <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-1 col-span-2">
-            <span class="text-[var(--text-muted)] font-semibold">Total Spent via {{ app.paymentAppName }}</span>
-            <span class="text-base font-black text-emerald-400">{{ (app.totalPaid ?? app.totalPaidAmount) | currency:'INR' }}</span>
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <p-button label="Close" (onClick)="selectedCashbackAppDetail.set(null)" styleClass="rounded-xl px-5 py-2 font-bold text-xs"></p-button>
-        </div>
-      </div>
-    </p-dialog>
-  }
 </div>

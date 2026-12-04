@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { GenericApi } from '../../core/services/generic-api';
 import { sharedPrimeModules } from '../../shared/prime-imports';
+import { ModuleTabs } from '../../shared/components/module-tabs/module-tabs';
+import { INVESTMENT_TABS } from '../accounts/accounts-tabs';
 
 interface Holding {
   accountId: number; name: string; kind: number; symbol?: string | null; notes?: string | null;
@@ -30,10 +32,11 @@ const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'
 @Component({
   selector: 'app-investments',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './investments.html',
 })
 export class Investments {
+  readonly tabs = INVESTMENT_TABS;
   private api = inject(GenericApi);
   private toast = inject(MessageService);
 

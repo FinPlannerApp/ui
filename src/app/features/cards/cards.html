@@ -1,10 +1,11 @@
-<div class="w-full flex flex-col gap-4">
+<div class="w-full flex flex-col gap-4 py-4">
+  <app-module-tabs [tabs]="tabs" label="Cards sections" />
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0">
-      <h1 class="text-2xl font-bold m-0 text-[var(--text-main)]">All Cards</h1>
+      <h1 class="text-2xl font-bold m-0 text-[var(--text-main)]">Limits, Bills &amp; Debit Cards</h1>
       <p class="text-sm text-[var(--text-muted)] mt-1 mb-0">Credit card limits, bills &amp; spend alongside your linked bank debit cards and expiry status.</p>
     </div>
-    <a routerLink="/app/accounts" class="no-underline"><p-button label="Manage accounts" icon="pi pi-wallet" severity="secondary" [outlined]="true"></p-button></a>
+    <a routerLink="/app/accounts/cards" class="no-underline"><p-button label="Manage cards" icon="pi pi-credit-card" severity="secondary" [outlined]="true"></p-button></a>
   </div>
 
   @if (loading()) {
@@ -46,7 +47,7 @@
               </div>
               <div class="text-xs text-[var(--text-muted)]">{{ c.purchases90d }} purchases in the last 90 days · about {{ c.avgMonthlySpend | currency:'INR':'symbol':'1.0-0' }} a month@if (c.interestRate) { · {{ c.interestRate }}% interest if unpaid }</div>
             </div>
-            <a [routerLink]="['/app/accounts', c.accountId, 'transactions']" class="no-underline"><p-button label="Ledger" icon="pi pi-list" size="small" severity="secondary" [text]="true"></p-button></a>
+            <a [routerLink]="['/app/accounts', c.accountId, 'transactions']" [state]="{ returnTo: '/app/accounts/cards/overview' }" class="no-underline"><p-button label="Ledger" icon="pi pi-list" size="small" severity="secondary" [text]="true"></p-button></a>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div><div class="text-xs text-[var(--text-muted)]">Owed now</div><div class="font-semibold text-[var(--text-main)]">{{ c.outstanding | currency:'INR':'symbol':'1.0-0' }}</div></div>
@@ -119,7 +120,7 @@
                   {{ dc.network }}@if (dc.tier) { · {{ dc.tier }} }@if (dc.last4) { · •••• {{ dc.last4 }} }
                 </div>
               </div>
-              <a [routerLink]="['/app/accounts', dc.accountId, 'settings']" class="no-underline shrink-0">
+              <a [routerLink]="['/app/accounts', dc.accountId, 'settings']" [state]="{ returnTo: '/app/accounts/cards/overview' }" class="no-underline shrink-0">
                 <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" pTooltip="Edit debit card"></p-button>
               </a>
             </div>

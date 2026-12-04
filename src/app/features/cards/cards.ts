@@ -5,6 +5,8 @@ import { GenericApi } from '../../core/services/generic-api';
 import { AccountState } from '../../core/state/account-state.service';
 import { AccountType } from '../../core/models/account-type.model';
 import { sharedPrimeModules } from '../../shared/prime-imports';
+import { ModuleTabs } from '../../shared/components/module-tabs/module-tabs';
+import { CARD_TABS } from '../accounts/accounts-tabs';
 
 interface Card {
   accountId: number; name: string; limit: number | null; outstanding: number; utilisationPercent: number | null;
@@ -29,12 +31,13 @@ export interface DebitCardView {
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, ...sharedPrimeModules],
+  imports: [CommonModule, RouterLink, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './cards.html',
 })
 export class Cards implements OnInit {
   private api = inject(GenericApi);
   private accountState = inject(AccountState);
+  readonly tabs = CARD_TABS;
 
   data = signal<Overview | null>(null);
   loading = signal(true);

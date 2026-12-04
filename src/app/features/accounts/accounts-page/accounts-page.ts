@@ -21,7 +21,7 @@ export interface CategoryFilterOption {
   icon: string;
 }
 
-export type AccountScope = 'all' | 'bank' | 'card' | 'loan' | 'wallet' | 'investment';
+export type { AccountScope } from '../accounts-tabs';
 
 export interface CashbackWalletSummary {
   paymentAppName: string;
@@ -43,16 +43,18 @@ import { RecordCcBill } from '../record-cc-bill/record-cc-bill';
 import { AccountType, DebitCard, LoanInterestType } from '../../../core/models/account-type.model';
 import { loanProgress, LoanProgressSummary, yearsMonths } from '../../../core/utils/debt-math';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
-import { ACCOUNTS_TABS } from '../accounts-tabs';
+import { AccountScope, routeForScope, tabsForScope } from '../accounts-tabs';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
-import { CreditUtilization } from '../credit-utilization';
 import { CardIdentity } from '../card-identity';
+import { CcAccountCard } from '../cards/cc-account-card';
+import { LoanAccountCard } from '../cards/loan-account-card';
+import { BankAccountCard } from '../cards/bank-account-card';
 import { SearchField } from '../../../shared/components/search-field/search-field';
 
 @Component({
   selector: 'app-accounts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, EmptyState, CreditUtilization, CardIdentity, SearchField, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, RouterLink, ModuleTabs, EmptyState, CardIdentity, CcAccountCard, LoanAccountCard, BankAccountCard, SearchField, ...sharedPrimeModules],
   templateUrl: './accounts-page.html',
   providers: [DialogService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -69,7 +71,8 @@ export class AccountsPage implements OnInit {
   private router = inject(Router);
 
   // State & Filter Signals
-  readonly tabs = ACCOUNTS_TABS;
+  readonly tabs = computed(() => tabsForScope(this.accountScope()));
+  readonly returnUrl = computed(() => routeForScope(this.accountScope()));
   readonly ym = yearsMonths;
   readonly LoanInterestType = LoanInterestType;
   private userSettings = inject(UserSettingsService);
@@ -414,7 +417,7 @@ export class AccountsPage implements OnInit {
 
 
   openSettings(acc: Account): void {
-    this.router.navigate(['/app/accounts', acc.id, 'settings']);
+    this.router.navigate(['/app/accounts', acc.id, 'settings'], { state: { returnTo: this.returnUrl() } });
   }
 
   /** The whole card opens the account's transactions; inner buttons/links keep their own action. */
@@ -424,7 +427,7 @@ export class AccountsPage implements OnInit {
   }
 
   viewTransactions(acc: Account): void {
-    this.router.navigate(['/app/accounts', acc.id, 'transactions']);
+    this.router.navigate(['/app/accounts', acc.id, 'transactions'], { state: { returnTo: this.returnUrl() } });
   }
 
   openCcPaymentHistory(acc: Account): void {

@@ -21,10 +21,10 @@ import { AccountType } from '../../../core/models/account-type.model';
   template: `
     <div class="max-w-3xl mx-auto flex flex-col gap-4">
       <nav class="text-xs flex items-center gap-1.5" style="color:var(--text-dim)">
-        <a routerLink="/app/accounts" class="no-underline text-[var(--text-muted)] hover:text-[var(--primary-color)]">Accounts</a>
+        <a [routerLink]="returnTo()" class="no-underline text-[var(--text-muted)] hover:text-[var(--primary-color)]">{{ returnLabel() }}</a>
         <i class="pi pi-angle-right text-[10px]"></i>
         @if (account(); as a) {
-          <a [routerLink]="['/app/accounts', a.id, 'transactions']" class="no-underline text-[var(--text-muted)] hover:text-[var(--primary-color)]">{{ a.name }}</a>
+          <a [routerLink]="['/app/accounts', a.id, 'transactions']" [state]="{ returnTo: returnTo() }" class="no-underline text-[var(--text-muted)] hover:text-[var(--primary-color)]">{{ a.name }}</a>
           <i class="pi pi-angle-right text-[10px]"></i>
         }
         <span>Settings</span>
@@ -33,7 +33,7 @@ import { AccountType } from '../../../core/models/account-type.model';
       @if (loading()) {
         <p class="text-sm" style="color:var(--text-dim)">Loading…</p>
       } @else if (!account()) {
-        <div class="glass-card p-6 rounded-2xl">Account not found. <a routerLink="/app/accounts">Back to accounts</a></div>
+        <div class="glass-card p-6 rounded-2xl">Account not found. <a [routerLink]="returnTo()">Back to accounts</a></div>
       } @else {
         @let a = account()!;
         <header class="flex items-center justify-between gap-3 flex-wrap">
@@ -43,7 +43,7 @@ import { AccountType } from '../../../core/models/account-type.model';
               @if (a.accountType !== creditCardType) { · balance {{ a.balance | currency:'INR' }} }
             </p>
           </div>
-          <a [routerLink]="['/app/accounts', a.id, 'transactions']" class="p-button p-button-text p-button-sm no-underline">
+          <a [routerLink]="['/app/accounts', a.id, 'transactions']" [state]="{ returnTo: returnTo() }" class="p-button p-button-text p-button-sm no-underline">
             <i class="pi pi-list mr-2"></i>View transactions
           </a>
         </header>
@@ -91,6 +91,20 @@ export class AccountDetailSettings implements OnInit {
   private dialogs = inject(DialogService);
 
   private id = signal<number | null>(null);
+  readonly returnTo = signal<string>(
+    typeof history !== 'undefined' && typeof history.state?.returnTo === 'string' && history.state.returnTo.startsWith('/app/accounts')
+      ? history.state.returnTo
+      : '/app/accounts'
+  );
+  readonly returnLabel = computed(() => {
+    const r = this.returnTo();
+    if (r.startsWith('/app/accounts/bank')) return 'Bank Accounts';
+    if (r.startsWith('/app/accounts/cards')) return 'Cards';
+    if (r.startsWith('/app/accounts/loans')) return 'Loans';
+    if (r.startsWith('/app/accounts/wallets')) return 'Wallets & Cash';
+    if (r.startsWith('/app/accounts/investments')) return 'Investments';
+    return 'Accounts';
+  });
   loading = signal(true);
   typed = signal('');
   deleting = signal(false);
@@ -130,7 +144,7 @@ export class AccountDetailSettings implements OnInit {
     try {
       await this.state.deleteAccount(a.id);
       this.notify.showSuccess(`Account "${a.name}" deleted.`);
-      await this.router.navigate(['/app/accounts']);
+      await this.router.navigateByUrl(this.returnTo());
     } catch (err: any) {
       this.notify.showError(err?.message || 'Failed to delete account.');
     } finally {

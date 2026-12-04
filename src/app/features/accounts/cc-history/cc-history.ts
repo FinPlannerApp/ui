@@ -27,9 +27,22 @@ interface History {
   imports: [CurrencyPipe, DatePipe, NgTemplateOutlet, PaginatorModule],
   template: `
     <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
-      <div class="font-extrabold text-sm sm:text-base text-purple-200 mb-3"><i class="pi pi-history mr-2"></i>Statements &amp; payment history</div>
-      @if (loading()) { <p class="text-xs" style="color:var(--text-dim)">Loading…</p> }
-      @if (history(); as h) {
+      <button type="button" (click)="togglePanel()" [attr.aria-expanded]="expanded()"
+              class="w-full flex items-center justify-between gap-2 bg-transparent border-0 p-0 cursor-pointer text-left">
+        <div class="font-extrabold text-sm sm:text-base text-purple-200 flex items-center gap-2">
+          <i class="pi pi-history"></i>
+          <span>Statements &amp; payment history</span>
+        </div>
+        <span class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          @if (!expanded()) { <span>Click to load</span> }
+          <i class="pi" [class.pi-chevron-down]="!expanded()" [class.pi-chevron-up]="expanded()"></i>
+        </span>
+      </button>
+
+      @if (expanded()) {
+        <div class="mt-3">
+          @if (loading()) { <p class="text-xs" style="color:var(--text-dim)">Loading…</p> }
+          @if (history(); as h) {
         @if (!h.statements.length && !h.unlinkedPayments.length) {
           <p class="text-xs" style="color:var(--text-dim)">No statements recorded yet. Use “Record Statement Bill” to add one.</p>
         }
@@ -82,6 +95,8 @@ interface History {
             }
           </div>
         }
+          }
+        </div>
       }
     </div>
 
@@ -127,11 +142,37 @@ export class CcHistory {
 
   readonly history = signal<History | null>(null);
   readonly loading = signal(false);
+  readonly expanded = signal(false);
   readonly openId = signal<number | null>(null);
+  private loadedForAccountId: number | null = null;
+  private stale = false;
   private request = 0;
 
   constructor() {
-    effect(() => { this.accountId(); this.refreshKey(); void this.load(); });
+    effect(() => {
+      const id = this.accountId();
+      this.refreshKey();
+      if (this.loadedForAccountId !== id) {
+        this.history.set(null);
+        this.loadedForAccountId = id;
+        this.stale = true;
+      } else if (this.history() !== null) {
+        this.stale = true;
+      }
+      if (this.expanded() && this.stale) {
+        this.stale = false;
+        void this.load();
+      }
+    });
+  }
+
+  togglePanel(): void {
+    const next = !this.expanded();
+    this.expanded.set(next);
+    if (next && (this.history() === null || this.stale)) {
+      this.stale = false;
+      void this.load();
+    }
   }
 
   isSelected(s: Statement): boolean {

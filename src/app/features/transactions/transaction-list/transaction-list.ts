@@ -1,6 +1,7 @@
 import { UndoBanner } from '../../../shared/components/undo-banner/undo-banner';
 import { UndoService } from '../../../core/services/undo.service';
-import { CcHistory } from '../../accounts/cc-history/cc-history';
+import { CcLedgerOverview } from '../../accounts/cc-ledger-overview/cc-ledger-overview';
+import { LoanLedgerOverview } from '../../accounts/loan-ledger-overview/loan-ledger-overview';
 import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy, signal, computed, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,7 +27,6 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { GenericApi } from '../../../core/services/generic-api';
 import { AccountBucketBreakdown } from '../../../core/models/savings-bucket.model';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
-import { CreditUtilization } from '../../accounts/credit-utilization';
 import { AccountType, InterestFrequency } from '../../../core/models/account-type.model';
 import { InterestDue } from '../../accounts/interest-due/interest-due';
 import { Account } from '../../accounts/account';
@@ -51,14 +51,14 @@ const shortDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', m
   imports: [
     UndoBanner,
     InterestDue,
-    CcHistory,
+    CcLedgerOverview,
+    LoanLedgerOverview,
     CommonModule,
     FormsModule,
     RouterLink,
     EmptyState,
     Attachments,
     StatCard,
-    CreditUtilization,
     InfiniteScrollDirective,
     ...sharedPrimeModules
   ],
@@ -95,10 +95,24 @@ export class TransactionList implements OnInit, OnDestroy {
   summary = signal<AccountSummary | null>(null);
 
   bucketBreakdown = signal<AccountBucketBreakdown | null>(null);
-  cashbackInsights = signal<any | null>(null);
   ccBreakdown = signal<any | null>(null);
-  selectedCashbackAppDetail = signal<any | null>(null);
   showBucketForm = signal(false);
+  loanAllTime = signal(true);
+
+  readonly returnTo = signal<string>(
+    typeof history !== 'undefined' && typeof history.state?.returnTo === 'string' && history.state.returnTo.startsWith('/app/accounts')
+      ? history.state.returnTo
+      : '/app/accounts'
+  );
+  readonly returnLabel = computed(() => {
+    const r = this.returnTo();
+    if (r.startsWith('/app/accounts/bank')) return 'Bank Accounts';
+    if (r.startsWith('/app/accounts/cards')) return 'Cards';
+    if (r.startsWith('/app/accounts/loans')) return 'Loans';
+    if (r.startsWith('/app/accounts/wallets')) return 'Wallets & Cash';
+    if (r.startsWith('/app/accounts/investments')) return 'Investments';
+    return 'Accounts';
+  });
   newBucketName = signal('');
   newBucketAmount = signal<number | null>(null);
   /** The bucket that is showing the "add money" field, and the amount typed. */
@@ -239,6 +253,9 @@ export class TransactionList implements OnInit, OnDestroy {
   }
 
   private periodFilters(): { [key: string]: string } {
+    if (this.currentAccount()?.accountType === AccountType.Loan && this.loanAllTime()) {
+      return {};
+    }
     const c = this.activeCycle();
     if (!c && this.monthStartDay() > 1) {
       const w = this.period();
@@ -258,9 +275,9 @@ export class TransactionList implements OnInit, OnDestroy {
     const id = this.accountId();
     if (id === null || this.currentAccount()?.accountType !== AccountType.CreditCard) return;
     try {
-      const res = await firstValueFrom(this.api.get<{ statements: { statementDate: string; billAmount: number }[] }>(`Accounts/${id}/credit-card-history`));
+      const res = await firstValueFrom(this.api.get<{ statementDate: string; billAmount: number }[]>(`Accounts/${id}/statement-cycles`));
       if (!res.isSuccess) return;
-      const days = res.value.statements
+      const days = (res.value ?? [])
         .map(s => { const d = new Date(s.statementDate); return { d: new Date(d.getFullYear(), d.getMonth(), d.getDate()), amt: s.billAmount }; })
         .sort((a, b) => a.d.getTime() - b.d.getTime());
 
@@ -372,33 +389,16 @@ export class TransactionList implements OnInit, OnDestroy {
 
   async loadBuckets(): Promise<void> {
     const id = this.accountId();
-    if (id === null) return;
+    if (id === null || this.currentAccount()?.accountType !== AccountType.Bank) {
+      this.bucketBreakdown.set(null);
+      return;
+    }
     try {
       const result = await firstValueFrom(this.api.get<AccountBucketBreakdown>(`SavingsBuckets/account/${id}`));
       this.bucketBreakdown.set(result.value);
       this.cdr.markForCheck();
     } catch (err) {
       // Non-critical widget
-    }
-  }
-
-  async loadCashbackInsights(): Promise<void> {
-    const acc = this.currentAccount();
-    if (!acc || acc.accountType !== AccountType.CreditCard) return;
-    const c = this.activeCycle();
-    const ref = c?.from ?? c?.to ?? this.selectedDate();
-    const month = ref.getMonth() + 1;
-    const year = ref.getFullYear();
-    try {
-      const result = await firstValueFrom(
-        this.api.get<any>(`Accounts/cashback-insights?accountId=${acc.id}&month=${month}&year=${year}`)
-      );
-      if (result.isSuccess) {
-        this.cashbackInsights.set(result.value);
-        this.cdr.markForCheck();
-      }
-    } catch (err) {
-      // Non-critical supplementary data
     }
   }
 
@@ -534,12 +534,12 @@ export class TransactionList implements OnInit, OnDestroy {
       this.serverHasMore.set(paginatedResult.hasMore ?? null);
       this.summary.set(summaryData);
       // The side panels don't depend on each other: load them together instead of one after another.
-      await Promise.all([this.loadBuckets(), this.loadCashbackInsights(), this.loadCreditCardBreakdown()]);
+      await Promise.all([this.loadBuckets(), this.loadCreditCardBreakdown()]);
       void this.loadCycles();
 
       const accountName = this.currentAccount()?.name || 'Account';
       this.breadcrumbService.setItems([
-        { label: 'Accounts', routerLink: '/app/accounts' },
+        { label: this.returnLabel(), routerLink: this.returnTo() },
         { label: accountName },
         { label: 'Transactions' }
       ]);
@@ -590,8 +590,14 @@ export class TransactionList implements OnInit, OnDestroy {
   onDateChange(event: any): void {
     if (event) {
       this.selectedDate.set(event);
+      this.loanAllTime.set(false);
       this.loadData();
     }
+  }
+
+  toggleLoanAllTime(): void {
+    this.loanAllTime.update(v => !v);
+    this.loadData(null, true);
   }
 
   // ── Saved filters (search text + category), kept on this device ──

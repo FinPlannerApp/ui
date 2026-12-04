@@ -64,9 +64,9 @@ export class Layout {
         items: [
           { label: 'All Accounts', icon: 'pi pi-wallet', routerLink: '/app/accounts', command: () => { this.sidebarVisible = false; } },
           { label: 'Bank', icon: 'pi pi-building-columns', routerLink: '/app/accounts/bank', command: () => { this.sidebarVisible = false; } },
-          { label: 'Card', icon: 'pi pi-credit-card', routerLink: '/app/accounts/cards', command: () => { this.sidebarVisible = false; } },
-          { label: 'Loan', icon: 'pi pi-percentage', routerLink: '/app/accounts/loans', command: () => { this.sidebarVisible = false; } },
-          { label: 'Wallet', icon: 'pi pi-money-bill', routerLink: '/app/accounts/wallets', command: () => { this.sidebarVisible = false; } },
+          { label: 'Cards', icon: 'pi pi-credit-card', routerLink: '/app/accounts/cards', command: () => { this.sidebarVisible = false; } },
+          { label: 'Loans', icon: 'pi pi-percentage', routerLink: '/app/accounts/loans', command: () => { this.sidebarVisible = false; } },
+          { label: 'Wallets', icon: 'pi pi-money-bill', routerLink: '/app/accounts/wallets', command: () => { this.sidebarVisible = false; } },
           { label: 'Investments', icon: 'pi pi-chart-line', routerLink: '/app/accounts/investments', command: () => { this.sidebarVisible = false; } },
         ],
       },
@@ -77,6 +77,7 @@ export class Layout {
           { label: 'Recurring', icon: 'pi pi-sync', routerLink: '/app/recurring-transactions', command: () => { this.sidebarVisible = false; } },
           { label: 'Split', icon: 'pi pi-users', routerLink: '/app/split', command: () => { this.sidebarVisible = false; } },
           { label: 'Merchants', icon: 'pi pi-shop', routerLink: '/app/merchants', command: () => { this.sidebarVisible = false; } },
+          { label: 'Transaction Categories', icon: 'pi pi-tag', routerLink: '/app/transaction-categories', command: () => { this.sidebarVisible = false; } },
         ],
       },
       {
@@ -92,26 +93,15 @@ export class Layout {
         items: [
           { label: 'Budgets', icon: 'pi pi-chart-pie', routerLink: '/app/budgets', command: () => { this.sidebarVisible = false; } },
           { label: 'Goals', icon: 'pi pi-flag-fill', routerLink: '/app/goals', command: () => { this.sidebarVisible = false; } },
-          { label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar', routerLink: '/app/investments', command: () => { this.sidebarVisible = false; } },
-          { label: 'All Cards (Credit & Debit)', icon: 'pi pi-credit-card', routerLink: '/app/cards', command: () => { this.sidebarVisible = false; } },
-          { label: 'Cashback Wallets', icon: 'pi pi-gift', routerLink: '/app/cashback-wallets', command: () => { this.sidebarVisible = false; } },
         ],
       },
       {
         label: 'Analytics & Tools',
         items: [
           { label: 'Reports', icon: 'pi pi-file-export', routerLink: '/app/reports', command: () => { this.sidebarVisible = false; } },
-          { label: 'Account Insights', icon: 'pi pi-chart-line', routerLink: '/app/accounts/insights', command: () => { this.sidebarVisible = false; } },
           { label: 'Decision Journal', icon: 'pi pi-book', routerLink: '/app/decision-journal', command: () => { this.sidebarVisible = false; } },
           { label: '30-Day Challenge', icon: 'pi pi-flag', routerLink: '/app/challenge', command: () => { this.sidebarVisible = false; } },
         ],
-      },
-      {
-        label: 'Categories',
-        items: [
-          { label: 'Account Categories', icon: 'pi pi-folder', routerLink: '/app/account-categories', command: () => { this.sidebarVisible = false; } },
-          { label: 'Transaction Categories', icon: 'pi pi-tag', routerLink: '/app/transaction-categories', command: () => { this.sidebarVisible = false; } },
-        ]
       },
       {
         label: 'System & Settings',

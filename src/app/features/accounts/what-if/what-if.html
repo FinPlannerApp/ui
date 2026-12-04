@@ -4,10 +4,12 @@
     <h1 class="text-2xl font-bold m-0 gradient-text">What-ifs</h1>
     <p class="text-sm text-muted mt-1 mb-0">Try different choices on a loan or a credit card. Nothing here changes your accounts. Figures are estimates: real lenders round and charge fees differently.</p>
   </div>
-  <div class="flex gap-2" role="group" aria-label="What-if type">
-    <p-button label="Loan" icon="pi pi-building-columns" size="small" [outlined]="mode() !== 'loan'" (onClick)="mode.set('loan')"></p-button>
-    <p-button label="Credit card" icon="pi pi-credit-card" size="small" [outlined]="mode() !== 'card'" (onClick)="mode.set('card')"></p-button>
-  </div>
+  @if (scope === 'all') {
+    <div class="flex gap-2" role="group" aria-label="What-if type">
+      <p-button label="Loan" icon="pi pi-building-columns" size="small" [outlined]="mode() !== 'loan'" (onClick)="mode.set('loan')"></p-button>
+      <p-button label="Credit card" icon="pi pi-credit-card" size="small" [outlined]="mode() !== 'card'" (onClick)="mode.set('card')"></p-button>
+    </div>
+  }
 
   @if (mode() === 'loan') {
     <section class="glass-card rounded-3xl p-5 border border-white/10 flex flex-col gap-4" aria-label="Loan what-if">

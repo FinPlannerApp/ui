@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GenericApi } from '../../../core/services/generic-api';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
+import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
+import { AccountScope, routeForScope, tabsForScope } from '../accounts-tabs';
 
 interface Item {
   accountId: number; name: string; balance: number; lowestIn90Days: number; lowestOn: string | null; interestLast12Months: number;
@@ -13,11 +15,16 @@ interface Overview { accounts: Item[]; totalBalance: number; }
 @Component({
   selector: 'app-accounts-insights',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, ...sharedPrimeModules],
+  imports: [CommonModule, RouterLink, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './accounts-insights.html',
 })
 export class AccountsInsights {
   private api = inject(GenericApi);
+  private route = inject(ActivatedRoute);
+  private scope = (this.route.snapshot.data['accountScope'] as AccountScope) ?? 'all';
+  readonly tabs = tabsForScope(this.scope);
+  readonly returnUrl = this.scope === 'bank' ? '/app/accounts/bank/insights' : '/app/accounts/insights';
+  readonly backUrl = routeForScope(this.scope);
   data = signal<Overview | null>(null);
   loading = signal(true);
   failed = signal(false);

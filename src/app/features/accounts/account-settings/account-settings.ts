@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { AccountSettings, DEFAULT_ACCOUNT_SETTINGS } from '../../../core/models/user-settings.model';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
-import { ACCOUNTS_TABS } from '../accounts-tabs';
+import { AccountScope, tabsForScope } from '../accounts-tabs';
 
 @Component({
   selector: 'app-account-settings',
@@ -17,10 +17,11 @@ import { ACCOUNTS_TABS } from '../accounts-tabs';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AccountSettingsPage implements OnInit {
+  private route = inject(ActivatedRoute);
   private api = inject(UserSettingsService);
   private notify = inject(NotificationService);
 
-  readonly tabs = ACCOUNTS_TABS;
+  readonly tabs = tabsForScope(this.route.snapshot.data['accountScope'] as AccountScope);
   readonly dueOptions = [
     { label: 'Off', value: 0 }, { label: '1 day', value: 1 }, { label: '3 days', value: 3 }, { label: '5 days', value: 5 },
     { label: '7 days', value: 7 }, { label: '10 days', value: 10 }, { label: '14 days', value: 14 }

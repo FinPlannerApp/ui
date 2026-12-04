@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { sharedPrimeModules } from '../../shared/prime-imports';
 import { GenericApi, PaginatedResult } from '../../core/services/generic-api';
 import { NotificationService } from '../../core/services/notification.service';
+import { ModuleTabs } from '../../shared/components/module-tabs/module-tabs';
+import { WALLET_TABS } from '../accounts/accounts-tabs';
 
 export interface WalletLedgerEntry {
   id: number;
@@ -63,11 +65,12 @@ export interface WalletRecommendation {
 @Component({
   selector: 'app-cashback-wallets',
   standalone: true,
-  imports: [CommonModule, FormsModule, PaginatorModule, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, PaginatorModule, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './cashback-wallets.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CashbackWallets implements OnInit {
+  readonly tabs = WALLET_TABS;
   private api = inject(GenericApi);
   private notificationService = inject(NotificationService);
 

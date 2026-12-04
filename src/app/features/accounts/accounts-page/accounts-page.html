@@ -1,5 +1,5 @@
 <div class="accounts-page flex flex-col gap-6 w-full py-2 sm:py-4" [class.money-hidden]="hidden()">
-  <app-module-tabs [tabs]="tabs" label="Accounts sections" />
+  <app-module-tabs [tabs]="tabs()" label="Accounts sections" />
   <!-- Toast & Confirmation -->
   <p-confirmDialog></p-confirmDialog>
 
@@ -168,214 +168,25 @@
       @if (viewMode() === 'grid') {
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
           @for (acc of filteredAccounts(); track acc.id) {
-            <div class="h-full rounded-xl p-4 flex flex-col border border-[var(--surface-border)] bg-[var(--surface)] min-w-0 cursor-pointer hover:bg-[var(--surface-solid)] transition-colors"
-                 (click)="onCardClick($event, acc)" (keydown.enter)="onCardClick($event, acc)" tabindex="0" role="link" [attr.aria-label]="'Open ' + acc.name + ' transactions'">
-              
-              <!-- Account header -->
-              <div class="flex flex-col grow min-w-0">
-                <div class="flex !flex-nowrap items-center gap-3 mb-3">
-                  <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 bg-[var(--surface-solid)] text-muted">
-                    <i [class]="getAccountIcon(acc)"></i>
-                  </div>
-                  <div class="grow min-w-0">
-                    <h3 class="font-bold text-base m-0 leading-snug text-main truncate" [title]="acc.name">
-                      {{ acc.name }}
-                    </h3>
-                    @if (isCreditCard(acc)) {
-                      <app-card-identity [details]="acc.creditCardDetails ?? null" [showIcon]="false" />
-                    } @else if (acc.accountCategoryName) {
-                      <span class="block text-xs text-muted truncate">{{ acc.accountCategoryName }}</span>
-                    }
-                  </div>
-                  <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" styleClass="shrink-0"
-                    [pTooltip]="'Settings for ' + acc.name" [attr.aria-label]="'Settings for ' + acc.name" (onClick)="openSettings(acc)"></p-button>
-                </div>
-
-                <!-- Account Balance Container -->
-                @if (isCreditCard(acc)) {
-                  <app-credit-utilization class="block mt-3 pt-3 border-t border-[var(--surface-border)]"
-                    [account]="acc" [showIdentity]="false" />
-                } @else if (isLoanAccount(acc) && getLoanSummary(acc); as loan) {
-                  <div class="mt-3 pt-3 border-t border-[var(--surface-border)] flex flex-col gap-2 min-w-0">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs text-muted">Principal left</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-semibold">
-                        {{ loan.isFlatRate ? 'Flat' : 'Reducing' }}@if (acc.loanDetails?.interestRate) { · {{ acc.loanDetails!.interestRate }}% }
-                      </span>
-                    </div>
-                    <span class="money text-xl font-semibold tabular-nums [overflow-wrap:anywhere]"
-                          [title]="loan.outstandingPrincipal | currency:'INR':'symbol':'1.2-2'">
-                      {{ loan.outstandingPrincipal | currency:'INR':'symbol':'1.2-2' }}
-                    </span>
-                    <div class="h-1.5 rounded-full overflow-hidden bg-[var(--surface-border)]"
-                         role="progressbar" [attr.aria-valuenow]="loan.percentPaidOff" aria-label="Loan paid off">
-                      <div class="h-full bg-amber-400" [style.width.%]="loan.percentPaidOff"></div>
-                    </div>
-                    <div class="flex justify-between items-center text-[11px] text-muted">
-                      <span>{{ loan.percentPaidOff }}% paid off</span>
-                      <span>of {{ loan.originalPrincipal | currency:'INR':'symbol':'1.0-0' }}</span>
-                    </div>
-                  </div>
-                } @else {
-                <div class="mt-3 pt-3 border-t border-[var(--surface-border)] flex flex-col min-w-0">
-                  <span class="text-xs text-muted">Current balance</span>
-                  <span class="money text-xl font-semibold tabular-nums mt-1 [overflow-wrap:anywhere]"
-                        [title]="acc.balance | currency:'INR':'symbol':'1.2-2'">
-                    {{ acc.balance | currency:'INR':'symbol':'1.2-2' }}
-                  </span>
-                  @if (acc.bankAccountDetails?.minimumBalance && acc.balance < acc.bankAccountDetails!.minimumBalance!) {
-                    <span class="text-xs text-amber-400 font-semibold mt-1 flex items-center gap-1">
-                      <i class="pi pi-exclamation-triangle text-xs"></i>
-                      Below minimum ({{ acc.bankAccountDetails!.minimumBalance | currency:'INR':'symbol':'1.0-0' }})
-                    </span>
-                  }
-                  @if (acc.debitCards && acc.debitCards.length > 0) {
-                    <div class="mt-2 pt-2 border-t border-[var(--surface-border)] flex flex-col gap-1.5">
-                      @for (dc of acc.debitCards; track $index) {
-                        <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                          <span class="text-muted flex items-center gap-1 truncate min-w-0">
-                            <i class="pi pi-credit-card text-sky-400 text-[11px] shrink-0"></i>
-                            <span class="truncate">
-                              @if (dc.label) { {{ dc.label }} · }
-                              {{ dc.cardNetwork || 'Debit' }}
-                              @if (dc.cardTier) { {{ dc.cardTier }} }
-                              @if (dc.last4) { · •••• {{ dc.last4 }} }
-                            </span>
-                          </span>
-                          @if (formatDebitExpiry(dc.expiryMonth, dc.expiryYear); as exp) {
-                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
-                                  [ngClass]="debitCardExpiryStatus(dc) === 'expired'
-                                    ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-                                    : debitCardExpiryStatus(dc) === 'soon'
-                                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                                      : 'bg-white/5 text-[var(--text-muted)] border border-[var(--surface-border)]'">
-                              {{ debitCardExpiryStatus(dc) === 'expired' ? 'Expired ' : debitCardExpiryStatus(dc) === 'soon' ? 'Exp soon · ' : 'Exp ' }}{{ exp }}
-                            </span>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-                }
-
-                <!-- Credit Card Details Sub-panel (if applicable) -->
-                @if (isCreditCard(acc)) {
-                  <div class="text-xs border-t border-[var(--surface-border)] pt-2 flex flex-col gap-2">
-                    @if (isCreditCardPaid(acc)) {
-                      <!-- Minimal Paid State: Just Paid button (opens history) -->
-                      <button type="button" (click)="openCcPaymentHistory(acc)"
-                        class="self-start py-2 px-0 border-0 bg-transparent text-[var(--primary-color)] font-medium text-xs flex items-center gap-1.5 cursor-pointer hover:underline">
-                        <i class="pi pi-check-circle text-emerald-400 text-xs"></i>
-                        <span>Paid</span>
-                      </button>
-                      @if (acc.creditCardDetails?.hasOlderUnpaidBills) {
-                        <p-button label="Settle older statements" icon="pi pi-history" severity="secondary"
-                          [outlined]="true" (onClick)="openPayCcBillModal(acc)" styleClass="w-full" />
-                      }
-                    } @else {
-                      @if (acc.creditCardDetails) {
-                        <div class="flex flex-col gap-1.5">
-                          <!-- Statement Bill Amount -->
-                          @if (acc.creditCardDetails.latestBillAmount !== null && acc.creditCardDetails.latestBillAmount !== undefined) {
-                            <div class="flex justify-between items-center">
-                              <span class="text-muted">Statement amount</span>
-                              <div class="flex items-center gap-1.5">
-                                <span class="money font-semibold text-main">{{ acc.creditCardDetails.latestBillAmount | currency:'INR' }}</span>
-                                @if (isPostBillDate(acc)) {
-                                  <button type="button" (click)="openRecordCcBill(acc)" pTooltip="Edit Bill Amount"
-                                    class="text-[10px] text-purple-400 hover:text-purple-300 bg-transparent border-none p-0 cursor-pointer">
-                                    <i class="pi pi-pencil text-[10px]"></i>
-                                  </button>
-                                }
-                              </div>
-                            </div>
-
-                            @if (acc.creditCardDetails.remainingBillAmount != null) {
-                              <div class="cluster-between">
-                                <span class="text-muted">Remaining statement balance</span>
-                                <span class="money font-extrabold text-main">{{ acc.creditCardDetails.remainingBillAmount | currency:'INR' }}</span>
-                              </div>
-                            }
-                            @if (remainingMinimumDue(acc); as minimumDue) {
-                              <div class="cluster-between text-[11px] text-muted">
-                                <span>Remaining minimum due</span>
-                                <span class="money font-semibold text-main">{{ minimumDue | currency:'INR' }}</span>
-                              </div>
-                            }
-
-                            @if (acc.creditCardDetails.dueDate) {
-                              <div class="flex justify-between items-center text-[11px] text-[var(--text-muted)]">
-                                <span>Due Date:</span>
-                                <span class="font-medium text-white">{{ acc.creditCardDetails.dueDate | date:'mediumDate' }}</span>
-                              </div>
-                            }
-                          } @else {
-                            <div class="flex justify-between items-center text-[11px]">
-                              <span class="text-[var(--text-muted)]">Bill Status:</span>
-                              <span class="text-amber-300/80 italic">No bill set for cycle</span>
-                            </div>
-                          }
-                        </div>
-                      }
-
-                      <!-- Post Bill Date Action: Set CC bill amount for the bill cycle -->
-                      @if (isPostBillDate(acc) && (!acc.creditCardDetails?.latestBillAmount)) {
-                        <button type="button" (click)="openRecordCcBill(acc)"
-                          class="w-full py-1.5 px-3 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/30 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                          <i class="pi pi-receipt text-xs"></i>
-                          <span>Set CC Bill Amount</span>
-                        </button>
-                      }
-
-                      <!-- 1-Tap Settlement: Show if and only if it is not paid; unless dont show it -->
-                      <button type="button" (click)="openPayCcBillModal(acc)"
-                        class="mt-1 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer border-0">
-                        <i class="pi pi-check-circle text-xs"></i>
-                        <span>1-Tap Settlement</span>
-                      </button>
-                    }
-                  </div>
-                }
-
-                <!-- Loan Details Sub-panel (if applicable) -->
-                @if (acc.loanDetails) {
-                  @let loanMeta = getLoanSummary(acc);
-                  <div class="text-xs bg-amber-500/5 p-3 rounded-xl border border-amber-500/10 mt-2 flex flex-col gap-1.5">
-                    @if (loanMeta?.monthlyEmi || acc.loanDetails.emiAmount) {
-                      <div class="flex justify-between items-center text-[var(--text-muted)]">
-                        <span>Monthly EMI</span>
-                        <span class="font-semibold text-amber-300">{{ (loanMeta?.monthlyEmi || acc.loanDetails.emiAmount) | currency:'INR':'symbol':'1.0-0' }}</span>
-                      </div>
-                    }
-                    @if (loanMeta && loanMeta.remainingInterest > 0) {
-                      <div class="flex justify-between items-center text-[var(--text-muted)]">
-                        <span>Est. interest left</span>
-                        <span class="font-semibold text-main">{{ loanMeta.remainingInterest | currency:'INR':'symbol':'1.0-0' }}</span>
-                      </div>
-                    }
-                    @if (loanMeta?.monthsLeft !== null && loanMeta?.monthsLeft !== undefined) {
-                      <div class="flex justify-between items-center text-[var(--text-muted)]">
-                        <span>Time left</span>
-                        <span>{{ ym(loanMeta!.monthsLeft) }}</span>
-                      </div>
-                    } @else if (acc.loanDetails.tenureMonths) {
-                      <div class="flex justify-between items-center text-[var(--text-muted)]">
-                        <span>Tenure</span>
-                        <span>{{ acc.loanDetails.tenureMonths }} months</span>
-                      </div>
-                    }
-                    @if (acc.loanDetails.prepaymentChargePercent || acc.loanDetails.foreclosureChargePercent) {
-                      <div class="flex justify-between items-center text-[11px] text-[var(--text-muted)] pt-1 border-t border-amber-500/10">
-                        <span>Prepay / Foreclosure</span>
-                        <span>{{ acc.loanDetails.prepaymentChargePercent ?? 0 }}% / {{ acc.loanDetails.foreclosureChargePercent ?? 0 }}%</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-
-            </div>
+            @if (isCreditCard(acc)) {
+              <app-cc-account-card
+                [account]="acc"
+                (settings)="openSettings(acc)"
+                (openTransactions)="viewTransactions(acc)"
+                (recordBill)="openRecordCcBill(acc)"
+                (payBill)="openPayCcBillModal(acc)" />
+            } @else if (isLoanAccount(acc) && acc.loanDetails) {
+              <app-loan-account-card
+                [account]="acc"
+                (settings)="openSettings(acc)"
+                (openTransactions)="viewTransactions(acc)" />
+            } @else {
+              <app-bank-account-card
+                [account]="acc"
+                [icon]="getAccountIcon(acc)"
+                (settings)="openSettings(acc)"
+                (openTransactions)="viewTransactions(acc)" />
+            }
           }
 
           @for (wallet of filteredCashbackWallets(); track wallet.paymentAppName) {

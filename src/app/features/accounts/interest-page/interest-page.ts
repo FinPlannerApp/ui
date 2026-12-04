@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
-import { ACCOUNTS_TABS } from '../accounts-tabs';
+import { AccountScope, tabsForScope } from '../accounts-tabs';
 import { InterestDue } from '../interest-due/interest-due';
 
 /** Interest earned on bank accounts and paid on loans, and the credits waiting to be confirmed. Lives in its own tab so it never pushes the account list around. */
@@ -20,5 +21,6 @@ import { InterestDue } from '../interest-due/interest-due';
 </div>`,
 })
 export class InterestPage {
-  readonly tabs = ACCOUNTS_TABS;
+  private route = inject(ActivatedRoute);
+  readonly tabs = tabsForScope(this.route.snapshot.data['accountScope'] as AccountScope);
 }

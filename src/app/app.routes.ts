@@ -120,7 +120,8 @@ export const routes: Routes = [
       },
       {
         path: 'cards',
-        loadComponent: () => import('./features/cards/cards').then(m => m.Cards)
+        redirectTo: 'accounts/cards/overview',
+        pathMatch: 'full'
       },
       {
         path: 'outlook',
@@ -136,14 +137,44 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
       },
       {
+        path: 'accounts/bank/insights',
+        data: { accountScope: 'bank' },
+        loadComponent: () => import('./features/accounts/accounts-insights/accounts-insights').then(m => m.AccountsInsights)
+      },
+      {
+        path: 'accounts/bank/interest',
+        data: { accountScope: 'bank' },
+        loadComponent: () => import('./features/accounts/interest-page/interest-page').then(m => m.InterestPage)
+      },
+      {
+        path: 'accounts/bank/settings',
+        data: { accountScope: 'bank' },
+        loadComponent: () => import('./features/accounts/account-settings/account-settings').then(m => m.AccountSettingsPage)
+      },
+      {
         path: 'accounts/cards',
         data: { accountScope: 'card' },
         loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
       },
       {
+        path: 'accounts/cards/overview',
+        data: { accountScope: 'card' },
+        loadComponent: () => import('./features/cards/cards').then(m => m.Cards)
+      },
+      {
+        path: 'accounts/cards/what-if',
+        data: { accountScope: 'card' },
+        loadComponent: () => import('./features/accounts/what-if/what-if').then(m => m.WhatIfPage)
+      },
+      {
         path: 'accounts/loans',
         data: { accountScope: 'loan' },
         loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+      },
+      {
+        path: 'accounts/loans/what-if',
+        data: { accountScope: 'loan' },
+        loadComponent: () => import('./features/accounts/what-if/what-if').then(m => m.WhatIfPage)
       },
       {
         path: 'accounts/wallets',
