@@ -5,12 +5,12 @@
     style="padding-top: max(0.75rem, env(safe-area-inset-top, 0px)); padding-left: max(0.75rem, env(safe-area-inset-left, 0px)); padding-right: max(0.75rem, env(safe-area-inset-right, 0px));">
     <div class="flex items-center min-w-0">
       <p-button icon="pi pi-bars" [text]="true" (onClick)="sidebarVisible = true"></p-button>
-      <a routerLink="/app/dashboard" class="no-underline min-w-0 flex items-center">
-        <h2 class="ml-2 my-0 gradient-text text-base sm:text-xl font-bold truncate max-w-[130px] sm:max-w-none">Financial Planner</h2>
+      <a routerLink="/app/dashboard" class="no-underline shrink-0 flex items-center">
+        <h2 class="ml-2 my-0 gradient-text text-base sm:text-xl font-bold whitespace-nowrap">Financial Planner</h2>
       </a>
 
       <!-- Breadcrumbs & Refresh -->
-      <div class="flex items-center ml-2 border-l border-[var(--glass-border)] pl-2 max-md:hidden">
+      <div class="hidden lg:flex items-center ml-2 border-l border-[var(--glass-border)] pl-2 min-w-0">
         <p-breadcrumb [model]="breadcrumbService.items()"></p-breadcrumb>
         <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" styleClass="ml-1"
           (onClick)="breadcrumbService.refresh()" pTooltip="Soft Reset (Refresh Data)"></p-button>
@@ -18,8 +18,8 @@
     </div>
 
     <div class="flex items-center gap-1 sm:gap-3 shrink-0">
-      <!-- Soft refresh on small screens (the breadcrumb one is hidden below md). Reloads this page's data only. -->
-      <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" class="md:hidden" aria-label="Refresh data"
+      <!-- Soft refresh on small/tablet screens (the breadcrumb one is hidden below lg). Reloads this page's data only. -->
+      <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" styleClass="lg:hidden" aria-label="Refresh data"
         (onClick)="breadcrumbService.refresh()"></p-button>
       <p-button icon="pi pi-question-circle" [text]="true" [rounded]="true" aria-label="Help for this page"
         pTooltip="Tips for this page" (onClick)="openHelp()"></p-button>

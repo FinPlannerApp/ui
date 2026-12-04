@@ -107,11 +107,11 @@
               <div class="flex items-center gap-2">
                 <span class="font-medium">{{ goal.name }}</span>
                 @switch (goal.status) {
-                  @case ('achieved') { <p-tag severity="success" value="Achieved"></p-tag> }
-                  @case ('on-track') { <p-tag severity="success" value="On track"></p-tag> }
-                  @case ('behind') { <p-tag severity="warn" value="Behind"></p-tag> }
-                  @case ('not-started') { <p-tag severity="warn" value="Not started"></p-tag> }
-                  @case ('overdue') { <p-tag severity="danger" value="Past target date"></p-tag> }
+                  @case ('achieved') { <p-tag severity="success" value="Achieved" styleClass="whitespace-nowrap shrink-0"></p-tag> }
+                  @case ('on-track') { <p-tag severity="success" value="On track" styleClass="whitespace-nowrap shrink-0"></p-tag> }
+                  @case ('behind') { <p-tag severity="warn" value="Behind" styleClass="whitespace-nowrap shrink-0"></p-tag> }
+                  @case ('not-started') { <p-tag severity="warn" value="Not started" styleClass="whitespace-nowrap shrink-0"></p-tag> }
+                  @case ('overdue') { <p-tag severity="danger" value="Past target date" styleClass="whitespace-nowrap shrink-0"></p-tag> }
                 }
                 @if (goal.savingsBucketName) {
                   <span class="text-xs text-secondary">via {{ goal.savingsBucketName }}</span>

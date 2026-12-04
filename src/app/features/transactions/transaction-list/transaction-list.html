@@ -4,7 +4,7 @@
   <p-toast></p-toast>
 
   <!-- Account Header Banner & Top Action Bar -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
     <!-- Account Title & Back Arrow (Clean Alignment) -->
     <div class="flex items-start sm:items-center gap-3 min-w-0">
       <a [routerLink]="returnTo()"
@@ -34,7 +34,7 @@
     </div>
 
     <!-- Action Buttons (Refresh + Settings + Adjust Balance + New Transaction) -->
-    <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-between sm:justify-end">
+    <div class="flex items-center gap-2 shrink-0 flex-wrap lg:flex-nowrap w-full lg:w-auto justify-between lg:justify-end">
       <div class="flex items-center gap-1">
         <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" pTooltip="Refresh Transactions" (onClick)="loadData()"></p-button>
         @if (accountId() !== null) {
