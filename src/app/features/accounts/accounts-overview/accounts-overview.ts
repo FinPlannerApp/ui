@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AccountState } from '../../../core/state/account-state.service';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { AccountSettings, DEFAULT_ACCOUNT_SETTINGS } from '../../../core/models/user-settings.model';
 import { AccountType } from '../../../core/models/account-type.model';
-import { Account } from '../account';
+import { Account, isBankAccount, isOwnMoney } from '../account';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
-import { ACCOUNTS_TABS } from '../accounts-tabs';
+import { routeForScope, tabsForScope } from '../accounts-tabs';
 
 const PALETTE = ['#10b981', '#06b6d4', '#8b5cf6', '#f59e0b', '#ec4899', '#3b82f6', '#84cc16', '#f97316'];
 const MS_PER_DAY = 86_400_000;
@@ -25,7 +25,11 @@ export class AccountsOverview implements OnInit {
   private state = inject(AccountState);
   private settingsApi = inject(UserSettingsService);
 
-  readonly tabs = ACCOUNTS_TABS;
+  readonly bankOnly = inject(ActivatedRoute).snapshot.data['accountScope'] === 'bank';
+  private readonly scope = this.bankOnly ? 'bank' : 'all';
+  readonly tabs = tabsForScope(this.scope);
+  readonly accountsUrl = routeForScope(this.scope);
+  readonly overviewUrl = this.bankOnly ? '/app/accounts/bank/overview' : '/app/accounts/overview';
   settings = signal<AccountSettings>({ ...DEFAULT_ACCOUNT_SETTINGS });
   /** Temporarily reveal balances even when "hide balances" is on. */
   revealed = signal(false);
@@ -33,22 +37,24 @@ export class AccountsOverview implements OnInit {
   loading = this.state.isLoading;
   animated = signal(false);
 
-  accounts = this.state.accounts;
+  accounts = computed(() => this.bankOnly ? this.state.accounts().filter(isBankAccount) : this.state.accounts());
+  private readonly ownedAccounts = computed(() => this.accounts().filter(isOwnMoney));
+  bankBalance = computed(() => this.ownedAccounts().reduce((total, account) => total + account.balance, 0));
 
   private isLiability = (a: Account) => !!a.isLiability || a.accountType === AccountType.CreditCard || a.accountType === AccountType.Loan;
 
-  assets = computed(() => this.accounts().filter(a => !this.isLiability(a) && a.balance > 0).reduce((s, a) => s + a.balance, 0));
-  liabilities = computed(() => this.accounts().reduce((s, a) => this.isLiability(a) || a.balance < 0 ? s + Math.abs(a.balance) : s, 0));
+  assets = computed(() => this.ownedAccounts().filter(a => !this.isLiability(a) && a.balance > 0).reduce((s, a) => s + a.balance, 0));
+  liabilities = computed(() => this.ownedAccounts().reduce((s, a) => this.isLiability(a) || a.balance < 0 ? s + Math.abs(a.balance) : s, 0));
   netWorth = computed(() => this.assets() - this.liabilities());
 
   /** Money you can spend now: bank + cash accounts only (not investments, cards or loans). */
-  liquid = computed(() => this.accounts()
+  liquid = computed(() => this.ownedAccounts()
     .filter(a => a.accountType === AccountType.Bank || a.accountType === AccountType.Cash)
     .reduce((s, a) => s + a.balance, 0));
   cardDebt = computed(() => this.cards().reduce((s, a) => s + Math.abs(a.balance), 0));
-  loanDebt = computed(() => this.accounts().filter(a => a.accountType === AccountType.Loan).reduce((s, a) => s + Math.abs(a.balance), 0));
+  loanDebt = computed(() => this.ownedAccounts().filter(a => a.accountType === AccountType.Loan).reduce((s, a) => s + Math.abs(a.balance), 0));
 
-  cards = computed(() => this.accounts().filter(a => a.accountType === AccountType.CreditCard));
+  cards = computed(() => this.ownedAccounts().filter(a => a.accountType === AccountType.CreditCard));
 
   /** Credit utilisation per card (outstanding ÷ limit), highest first. */
   cardUse = computed(() => this.cards()
@@ -63,8 +69,8 @@ export class AccountsOverview implements OnInit {
   lowBalance = computed(() => {
     const t = this.settings().lowBalanceThreshold;
     if (t <= 0) return [];
-    return this.accounts()
-      .filter(a => (a.accountType === AccountType.Bank || a.accountType === AccountType.Cash) && a.balance < t)
+    return this.ownedAccounts()
+      .filter(a => (this.bankOnly || a.accountType === AccountType.Bank || a.accountType === AccountType.Cash) && a.balance < t)
       .sort((a, b) => a.balance - b.balance);
   });
 
@@ -82,12 +88,12 @@ export class AccountsOverview implements OnInit {
       .sort((a, b) => a.daysLeft - b.daysLeft);
   });
 
-  topAccounts = computed(() => [...this.accounts()].filter(a => !this.isLiability(a) && a.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5));
+  topAccounts = computed(() => [...this.ownedAccounts()].filter(a => !this.isLiability(a) && a.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5));
   maxTop = computed(() => this.topAccounts()[0]?.balance ?? 1);
 
   categoryChart = computed(() => {
     const totals = new Map<string, number>();
-    for (const a of this.accounts()) {
+    for (const a of this.ownedAccounts()) {
       if (this.isLiability(a) || a.balance <= 0) continue;
       const k = a.accountCategoryName || 'Other';
       totals.set(k, (totals.get(k) ?? 0) + a.balance);

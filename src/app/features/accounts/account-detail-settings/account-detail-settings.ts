@@ -99,6 +99,7 @@ export class AccountDetailSettings implements OnInit {
   readonly returnLabel = computed(() => {
     const r = this.returnTo();
     if (r.startsWith('/app/accounts/bank')) return 'Bank Accounts';
+    if (r === '/app/accounts/cards/debit') return 'Debit Cards';
     if (r.startsWith('/app/accounts/cards')) return 'Cards';
     if (r.startsWith('/app/accounts/loans')) return 'Loans';
     if (r.startsWith('/app/accounts/wallets')) return 'Wallets & Cash';

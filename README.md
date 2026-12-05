@@ -51,3 +51,14 @@ The app proxies API calls to `http://localhost:5000` (configurable in `proxy.con
 ## Environment
 
 Copy `src/environments/environment.template.ts` to `environment.ts` and fill in the API base URL.
+
+## Account summaries and EPF
+
+- Open **Accounts → Bank → Overview** for bank balances and low-balance alerts. The account list has summaries for Bank, Cards, Loans, Wallets & Cash, and Investments.
+- Set **How should this count?** in account settings to identify spendable cash, emergency funds, or money held for someone else. Held balances stay visible on their account cards and are excluded from personal totals.
+- Open **Cards → Debit Cards** for bank-linked debit cards and **Cards → Limits & Bills** for credit card utilisation and bill details.
+- Under **Investments → Portfolio & SIPs**, choose **EPF** when adding a holding or use **Update value** on an existing EPF holding. Enter the employee EPF, employer EPF, and pension EPS totals from the passbook. Use the EPF balance including interest as the holding value. EPS contributions are shown separately.
+
+## Releasing
+
+Use Conventional Commits and preview the app version with `npm run release:dry`. The API repository owns release notes and database migrations. Push the API changes before the UI changes and follow the [release guide](https://github.com/FinPlannerApp/api/blob/main/docs/RELEASE_NOTES.md) for deployment checks.

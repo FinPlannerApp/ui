@@ -1,6 +1,11 @@
 export enum BudgetPeriod {
     Monthly = 1,
-    Yearly = 2
+    Yearly = 2,
+    Weekly = 3
+}
+
+export function budgetPeriodLabel(period: BudgetPeriod | string): string {
+    return BudgetPeriod[Number(period)] ?? '—';
 }
 
 export interface Budget {

@@ -24,19 +24,13 @@
     </div>
   </div>
 
-  <dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-5 m-0 p-4 sm:p-5 border border-[var(--surface-border)] rounded-2xl bg-[var(--surface)]">
-    <div class="min-w-0">
-      <dt class="text-xs font-medium text-muted">Net worth</dt>
-      <dd class="money m-0 mt-1 text-lg sm:text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{{ netWorth() | currency:'INR' }}</dd>
-    </div>
-    <div class="min-w-0">
-      <dt class="text-xs font-medium text-muted">Assets</dt>
-      <dd class="money m-0 mt-1 text-lg sm:text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{{ totalAssetBalance() | currency:'INR' }}</dd>
-    </div>
-    <div class="min-w-0">
-      <dt class="text-xs font-medium text-muted">Liabilities &amp; debt</dt>
-      <dd class="money m-0 mt-1 text-lg sm:text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{{ totalLiabilities() | currency:'INR' }}</dd>
-    </div>
+  <dl class="grid grid-cols-2 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr gap-x-4 gap-y-5 m-0 p-4 sm:p-5 border border-[var(--surface-border)] rounded-2xl bg-[var(--surface)]">
+    @for (metric of summaryAmounts(); track metric.label) {
+      <div class="min-w-0">
+        <dt class="text-xs font-medium text-muted">{{ metric.label }}</dt>
+        <dd class="money m-0 mt-1 text-lg sm:text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">{{ metric.amount | currency:'INR' }}</dd>
+      </div>
+    }
     <div class="min-w-0">
       <dt class="text-xs font-medium text-muted">Accounts</dt>
       <dd class="m-0 mt-1 text-lg sm:text-xl font-semibold tabular-nums">{{ totalAccountsCount() }}</dd>

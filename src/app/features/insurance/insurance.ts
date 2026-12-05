@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { GenericApi } from '../../core/services/generic-api';
 import { sharedPrimeModules } from '../../shared/prime-imports';
 import { Attachments } from '../../shared/components/attachments/attachments';
@@ -41,6 +41,7 @@ const blank = () => ({
   templateUrl: './insurance.html',
 })
 export class Insurance {
+  private confirmationService = inject(ConfirmationService);
   private api = inject(GenericApi);
   private toast = inject(MessageService);
 
@@ -169,8 +170,20 @@ export class Insurance {
     });
   }
 
-  remove(p: Policy) {
-    if (!confirm(`Delete "${p.name}"? This only removes the record here.`)) return;
+  remove(p: Policy): void {
+    this.confirmationService.confirm({
+      header: `Delete "${p.name}"?`,
+      message: "This deletes the insurance record in FinPlanner.",
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      defaultFocus: 'reject',
+      acceptButtonProps: { severity: 'danger' },
+      accept: () => this.deletePolicy(p),
+    });
+  }
+
+  private deletePolicy(p: Policy): void {
     this.api.post<boolean>('Insurance/delete', { id: p.id }).subscribe({
       next: r => { if (!r.isSuccess) return this.fail(r, 'Could not delete.'); this.load(); },
       error: () => this.fail(null, 'Network problem.'),

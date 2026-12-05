@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { RouterLink } from '@angular/router';
 import { GenericApi } from '../../core/services/generic-api';
 import { OverdueSuggestions } from './overdue-suggestions/overdue-suggestions';
@@ -23,6 +23,7 @@ interface Overview {
   templateUrl: './obligations.html',
 })
 export class Obligations {
+  private confirmationService = inject(ConfirmationService);
   private api = inject(GenericApi);
   private toast = inject(MessageService);
 
@@ -62,8 +63,24 @@ export class Obligations {
   }
 
   act(i: Item, what: 'pause' | 'resume' | 'cancel') {
+    if (what === 'cancel') {
+      this.confirmationService.confirm({
+        header: `Stop "${i.name}"?`,
+        message: "Past payments stay in your records. This recurring payment will stop.",
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Stop payment',
+        rejectLabel: 'Cancel',
+        defaultFocus: 'reject',
+        acceptButtonProps: { severity: 'danger' },
+        accept: () => this.applyAction(i, 'cancel'),
+      });
+      return;
+    }
+    this.applyAction(i, what);
+  }
+
+  private applyAction(i: Item, what: 'pause' | 'resume' | 'cancel'): void {
     if (!i.recurringId) return;
-    if (what === 'cancel' && !confirm(`Cancel "${i.name}"? Past payments stay in your records and it will not run again.`)) return;
     this.busy.set(i.key);
     this.api.post<boolean>(`Flow/obligation-${what}`, { recurringId: i.recurringId }).subscribe({
       next: r => {

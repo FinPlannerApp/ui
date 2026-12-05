@@ -84,6 +84,16 @@
                 <a [routerLink]="['/app/accounts', h.accountId, 'transactions']" class="no-underline"><p-button label="Ledger" icon="pi pi-list" size="small" severity="secondary" [text]="true"></p-button></a>
               </div>
             </div>
+            @if (h.epfPassbook; as passbook) {
+              <dl class="m-0 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--surface-border)] pt-3 text-sm">
+                <div><dt class="text-xs text-[var(--text-muted)]">Employee EPF</dt>
+                  <dd class="m-0 font-semibold text-[var(--text-main)]">{{ (passbook.employeeEpf | currency:'INR':'symbol':'1.0-2') ?? "\u2014" }}</dd></div>
+                <div><dt class="text-xs text-[var(--text-muted)]">Employer EPF</dt>
+                  <dd class="m-0 font-semibold text-[var(--text-main)]">{{ (passbook.employerEpf | currency:'INR':'symbol':'1.0-2') ?? "\u2014" }}</dd></div>
+                <div><dt class="text-xs text-[var(--text-muted)]">Pension EPS contributions</dt>
+                  <dd class="m-0 font-semibold text-[var(--text-main)]">{{ (passbook.pensionEps | currency:'INR':'symbol':'1.0-2') ?? "\u2014" }}</dd></div>
+              </dl>
+            }
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
               <div><div class="text-xs text-[var(--text-muted)]">Invested</div><div class="font-semibold text-[var(--text-main)]">{{ h.netInvested | currency:'INR':'symbol':'1.0-0' }}</div></div>
               <div><div class="text-xs text-[var(--text-muted)]">Value</div><div class="font-semibold text-[var(--text-main)]">{{ h.currentValue !== null ? (h.currentValue | currency:'INR':'symbol':'1.0-0') : 'Not valued' }}</div>
@@ -118,51 +128,72 @@
   }
 </div>
 
-<p-dialog header="Add investment" [(visible)]="addOpen" [modal]="true" [style]="{width: '440px', maxWidth: '94vw'}" [draggable]="false">
-  <div class="flex flex-col gap-3">
-    <label class="flex flex-col gap-1 text-sm">Name<input pInputText [(ngModel)]="add.name" placeholder="e.g. Nifty 50 Index Fund" autocomplete="off" /></label>
-    <label class="flex flex-col gap-1 text-sm">Type
-      <p-select [options]="kindOptions" optionLabel="label" optionValue="value" [(ngModel)]="add.kind" appendTo="body"></p-select></label>
-    <label class="flex flex-col gap-1 text-sm">Already invested (cost)
-      <p-inputnumber [(ngModel)]="add.investedSoFar" mode="currency" currency="INR" locale="en-IN"></p-inputnumber>
-      <span class="text-xs text-[var(--text-muted)]">Recorded as the starting balance. Leave 0 if you will fund it by transferring from a bank account.</span></label>
-    @if (autoCapable(add.kind)) {
-      <label class="flex flex-col gap-1 text-sm">{{ add.kind === 0 ? 'Scheme code' : 'Ticker' }}<input pInputText [(ngModel)]="add.symbol" autocomplete="off" [placeholder]="symbolHint(add.kind)" /></label>
-      <label class="flex flex-col gap-1 text-sm">{{ unitsLabel(add.kind) }}<p-inputnumber [(ngModel)]="add.units" [minFractionDigits]="0" [maxFractionDigits]="4"></p-inputnumber></label>
-      <label class="flex items-start gap-2 text-sm"><p-checkbox [(ngModel)]="add.auto" [binary]="true"></p-checkbox>
-        <span>Update the value automatically (units × latest price)<span class="block text-xs text-[var(--text-muted)]">Needs the code/ticker and units above. Refreshed every 6 hours.</span></span></label>
-    }
-    @if (!add.auto) {
-      <label class="flex flex-col gap-1 text-sm">Worth today (optional)
-        <p-inputnumber [(ngModel)]="add.currentValue" mode="currency" currency="INR" locale="en-IN"></p-inputnumber></label>
-    }
-  </div>
-  <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="addOpen=false"></p-button>
-    <p-button label="Add" icon="pi pi-check" [loading]="saving()" (onClick)="saveAdd()"></p-button>
-  </ng-template>
-</p-dialog>
+<ng-template #epfPassbookFields let-passbook>
+  <div class="text-sm font-semibold">Passbook contributions to date</div>
+  <p class="m-0 text-xs text-[var(--text-muted)]">Enter the three totals from your passbook. Pension EPS is tracked separately from portfolio value.</p>
+  <label class="flex flex-col gap-1 text-sm">Employee EPF
+    <p-inputnumber [(ngModel)]="passbook.employeeEpf" mode="currency" currency="INR" locale="en-IN" [min]="0"></p-inputnumber></label>
+  <label class="flex flex-col gap-1 text-sm">Employer EPF
+    <p-inputnumber [(ngModel)]="passbook.employerEpf" mode="currency" currency="INR" locale="en-IN" [min]="0"></p-inputnumber></label>
+  <label class="flex flex-col gap-1 text-sm">Pension EPS contributions
+    <p-inputnumber [(ngModel)]="passbook.pensionEps" mode="currency" currency="INR" locale="en-IN" [min]="0"></p-inputnumber></label>
+</ng-template>
 
-<p-dialog [header]="'Update value — ' + val.name" [(visible)]="valOpen" [modal]="true" [style]="{width: '420px', maxWidth: '94vw'}" [draggable]="false">
-  <div class="flex flex-col gap-3">
-    @if (autoCapable(val.kind)) {
-      <label class="flex flex-col gap-1 text-sm">{{ val.kind === 0 ? 'Scheme code' : 'Ticker' }}<input pInputText [(ngModel)]="val.symbol" autocomplete="off" [placeholder]="symbolHint(val.kind)" /></label>
-      <label class="flex flex-col gap-1 text-sm">{{ unitsLabel(val.kind) }}<p-inputnumber [(ngModel)]="val.units" [minFractionDigits]="0" [maxFractionDigits]="4"></p-inputnumber></label>
-      <label class="flex items-start gap-2 text-sm"><p-checkbox [(ngModel)]="val.auto" [binary]="true"></p-checkbox>
-        <span>Update the value automatically<span class="block text-xs text-[var(--text-muted)]">Update the units here when a SIP buys more.</span></span></label>
-    }
-    @if (!val.auto) {
-      <label class="flex flex-col gap-1 text-sm">What is it worth?
-        <p-inputnumber [(ngModel)]="val.currentValue" mode="currency" currency="INR" locale="en-IN"></p-inputnumber></label>
-      <label class="flex flex-col gap-1 text-sm">As of<input pInputText type="date" [(ngModel)]="val.valuedOn" [max]="val.valuedOn" /></label>
-    }
-    <label class="flex flex-col gap-1 text-sm">Note (optional)<input pInputText [(ngModel)]="val.notes" autocomplete="off" /></label>
-  </div>
-  <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="valOpen=false"></p-button>
-    <p-button label="Save" icon="pi pi-check" [loading]="saving()" (onClick)="saveVal()"></p-button>
-  </ng-template>
-</p-dialog>
+@if (addOpen) {
+  <p-dialog header="Add investment" [visible]="true" (visibleChange)="addOpen = $event" [modal]="true" [style]="{width: '440px', maxWidth: '94vw'}" [draggable]="false">
+    <div class="flex flex-col gap-3">
+      <label class="flex flex-col gap-1 text-sm">Name<input pInputText [(ngModel)]="add.name" placeholder="e.g. Nifty 50 Index Fund" autocomplete="off" /></label>
+      <label class="flex flex-col gap-1 text-sm">Type
+        <p-select [options]="kindOptions" optionLabel="label" optionValue="value" [(ngModel)]="add.kind" appendTo="body"></p-select></label>
+      <label class="flex flex-col gap-1 text-sm">Already invested (cost)
+        <p-inputnumber [(ngModel)]="add.investedSoFar" mode="currency" currency="INR" locale="en-IN"></p-inputnumber>
+        <span class="text-xs text-[var(--text-muted)]">{{ add.kind === epfKind ? "Use your employee EPF and employer EPF contributions as the opening cost for a new holding." : "Recorded as the starting balance. Leave 0 if you will fund it by transferring from a bank account." }}</span></label>
+      @if (add.kind === epfKind) {
+        <ng-container [ngTemplateOutlet]="epfPassbookFields" [ngTemplateOutletContext]="{ $implicit: add.epfPassbook }"></ng-container>
+      }
+      @if (autoCapable(add.kind)) {
+        <label class="flex flex-col gap-1 text-sm">{{ add.kind === 0 ? 'Scheme code' : 'Ticker' }}<input pInputText [(ngModel)]="add.symbol" autocomplete="off" [placeholder]="symbolHint(add.kind)" /></label>
+        <label class="flex flex-col gap-1 text-sm">{{ unitsLabel(add.kind) }}<p-inputnumber [(ngModel)]="add.units" [minFractionDigits]="0" [maxFractionDigits]="4"></p-inputnumber></label>
+        <label class="flex items-start gap-2 text-sm"><p-checkbox [(ngModel)]="add.auto" [binary]="true"></p-checkbox>
+          <span>Update the value automatically (units × latest price)<span class="block text-xs text-[var(--text-muted)]">Needs the code/ticker and units above. Refreshed every 6 hours.</span></span></label>
+      }
+      @if (!autoCapable(add.kind) || !add.auto) {
+        <label class="flex flex-col gap-1 text-sm">{{ add.kind === epfKind ? "EPF balance including interest (optional)" : "Worth today (optional)" }}
+          <p-inputnumber [(ngModel)]="add.currentValue" mode="currency" currency="INR" locale="en-IN"></p-inputnumber></label>
+      }
+    </div>
+    <ng-template pTemplate="footer">
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="addOpen=false"></p-button>
+      <p-button label="Add" icon="pi pi-check" [loading]="saving()" (onClick)="saveAdd()"></p-button>
+    </ng-template>
+  </p-dialog>
+}
+
+@if (valOpen) {
+  <p-dialog [header]="'Update value — ' + val.name" [visible]="true" (visibleChange)="valOpen = $event" [modal]="true" [style]="{width: '420px', maxWidth: '94vw'}" [draggable]="false">
+    <div class="flex flex-col gap-3">
+      @if (val.kind === epfKind) {
+        <ng-container [ngTemplateOutlet]="epfPassbookFields" [ngTemplateOutletContext]="{ $implicit: val.epfPassbook }"></ng-container>
+      }
+      @if (autoCapable(val.kind)) {
+        <label class="flex flex-col gap-1 text-sm">{{ val.kind === 0 ? 'Scheme code' : 'Ticker' }}<input pInputText [(ngModel)]="val.symbol" autocomplete="off" [placeholder]="symbolHint(val.kind)" /></label>
+        <label class="flex flex-col gap-1 text-sm">{{ unitsLabel(val.kind) }}<p-inputnumber [(ngModel)]="val.units" [minFractionDigits]="0" [maxFractionDigits]="4"></p-inputnumber></label>
+        <label class="flex items-start gap-2 text-sm"><p-checkbox [(ngModel)]="val.auto" [binary]="true"></p-checkbox>
+          <span>Update the value automatically<span class="block text-xs text-[var(--text-muted)]">Update the units here when a SIP buys more.</span></span></label>
+      }
+      @if (!val.auto) {
+        <label class="flex flex-col gap-1 text-sm">{{ val.kind === epfKind ? "EPF balance including interest (optional)" : "What is it worth?" }}
+          <p-inputnumber [(ngModel)]="val.currentValue" mode="currency" currency="INR" locale="en-IN"></p-inputnumber></label>
+        <label class="flex flex-col gap-1 text-sm">As of<input pInputText type="date" [(ngModel)]="val.valuedOn" [max]="today" /></label>
+      }
+      <label class="flex flex-col gap-1 text-sm">Note (optional)<input pInputText [(ngModel)]="val.notes" autocomplete="off" /></label>
+    </div>
+    <ng-template pTemplate="footer">
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="valOpen=false"></p-button>
+      <p-button label="Save" icon="pi pi-check" [loading]="saving()" (onClick)="saveVal()"></p-button>
+    </ng-template>
+  </p-dialog>
+}
 
 <p-dialog [header]="'Withdraw from ' + wd.name" [(visible)]="wdOpen" [modal]="true" [style]="{width: '460px', maxWidth: '94vw'}" [draggable]="false">
   <div class="flex flex-col gap-3">

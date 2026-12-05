@@ -3,6 +3,13 @@ import { map, Observable } from 'rxjs';
 import { GenericApi, PaginatedResult } from '../../core/services/generic-api';
 import { AccountType, CreditCardDetails, LoanDetails, BankAccountDetails, DebitCard } from '../../core/models/account-type.model';
 
+export enum CashRole {
+  Auto = 0,
+  Spendable = 1,
+  EmergencyFund = 2,
+  HeldForOthers = 3
+}
+
 export interface Account {
   id: number;
   name: string;
@@ -12,7 +19,7 @@ export interface Account {
   accountCategoryId?: number;
   isLiability?: boolean;
   accountType?: AccountType;
-  cashRole?: number;
+  cashRole?: CashRole;
   creditCardDetails?: CreditCardDetails | null;
   loanDetails?: LoanDetails | null;
   bankAccountDetails?: BankAccountDetails | null;
@@ -56,3 +63,13 @@ export class Account {
     );
   }
 } 
+
+export function isBankAccount(account: Account): boolean {
+  if (account.accountType != null) return account.accountType === AccountType.Bank;
+  const category = (account.accountCategoryName ?? '').toLowerCase();
+  return ['bank', 'savings', 'checking'].some(name => category.includes(name));
+}
+
+export function isOwnMoney(account: Account): boolean {
+  return account.cashRole !== CashRole.HeldForOthers;
+}

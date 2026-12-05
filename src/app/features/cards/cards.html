@@ -2,8 +2,8 @@
   <app-module-tabs [tabs]="tabs" label="Cards sections" />
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0">
-      <h1 class="text-2xl font-bold m-0 text-[var(--text-main)]">Limits, Bills &amp; Debit Cards</h1>
-      <p class="text-sm text-[var(--text-muted)] mt-1 mb-0">Credit card limits, bills &amp; spend alongside your linked bank debit cards and expiry status.</p>
+      <h1 class="text-2xl font-bold m-0 text-[var(--text-main)]">Limits &amp; Bills</h1>
+      <p class="text-sm text-[var(--text-muted)] mt-1 mb-0">Track credit card limits, bills, and spending.</p>
     </div>
     <a routerLink="/app/accounts/cards" class="no-underline"><p-button label="Manage cards" icon="pi pi-credit-card" severity="secondary" [outlined]="true"></p-button></a>
   </div>
@@ -92,53 +92,4 @@
       }
     }
   }
-
-  <!-- Linked Bank Debit Cards -->
-  <div class="flex flex-col gap-3 mt-2">
-    <div class="flex items-center justify-between">
-      <h2 class="text-lg font-bold m-0 text-[var(--text-main)] flex items-center gap-2">
-        <i class="pi pi-credit-card text-sky-400"></i>
-        <span>Debit Cards</span>
-      </h2>
-      <span class="text-xs text-[var(--text-muted)]">Metadata only · Linked to Bank accounts</span>
-    </div>
-
-    @if (debitCards().length === 0) {
-      <div class="glass-card p-6 rounded-2xl text-center text-sm text-[var(--text-muted)]">
-        No debit cards recorded yet. Open any Bank account's settings to add its network, tier, and expiry.
-      </div>
-    } @else {
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        @for (dc of debitCards(); track $index) {
-          <div class="glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 border border-[var(--surface-border)]">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-bold text-[var(--text-main)] truncate">
-                  {{ dc.bankName }}@if (dc.label) { · <span class="text-xs font-medium text-[var(--text-muted)]">{{ dc.label }}</span> }
-                </div>
-                <div class="text-xs text-[var(--text-muted)] mt-0.5 truncate">
-                  {{ dc.network }}@if (dc.tier) { · {{ dc.tier }} }@if (dc.last4) { · •••• {{ dc.last4 }} }
-                </div>
-              </div>
-              <a [routerLink]="['/app/accounts', dc.accountId, 'settings']" [state]="{ returnTo: '/app/accounts/cards/overview' }" class="no-underline shrink-0">
-                <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" pTooltip="Edit debit card"></p-button>
-              </a>
-            </div>
-            @if (formatExpiry(dc.expiryMonth, dc.expiryYear); as exp) {
-              <div class="flex items-center justify-between pt-2 border-t border-[var(--surface-border)] text-xs">
-                <span class="text-[var(--text-muted)]">Expires {{ exp }}</span>
-                @if (dc.expiryStatus === 'expired') {
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Expired · Replace</span>
-                } @else if (dc.expiryStatus === 'soon') {
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Expiring soon</span>
-                } @else {
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Active</span>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-    }
-  </div>
 </div>

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { GenericApi } from '../../../core/services/generic-api';
 import { GoogleDriveService } from '../../../core/services/google-drive';
 import { sharedPrimeModules } from '../../prime-imports';
@@ -22,6 +22,7 @@ export interface AttachmentItem {
   templateUrl: './attachments.html',
 })
 export class Attachments {
+  private confirmationService = inject(ConfirmationService);
   private api = inject(GenericApi);
   private toast = inject(MessageService);
   private drive = inject(GoogleDriveService);
@@ -103,8 +104,20 @@ export class Attachments {
     }
   }
 
-  remove(a: AttachmentItem) {
-    if (!confirm(`Remove "${a.displayName}" from here? The file stays in the Drive it was uploaded to, with the same sharing. Change that in Drive if you want.`)) return;
+  remove(a: AttachmentItem): void {
+    this.confirmationService.confirm({
+      header: `Remove "${a.displayName}"?`,
+      message: "The linked content and its sharing settings stay as they are.",
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Cancel',
+      defaultFocus: 'reject',
+      acceptButtonProps: { severity: 'danger' },
+      accept: () => this.removeAttachment(a),
+    });
+  }
+
+  private removeAttachment(a: AttachmentItem): void {
     this.api.post<boolean>('Attachments/delete', { id: a.id }).subscribe({
       next: r => { if (r.isSuccess) this.load(); else this.toast.add({ severity: 'error', summary: 'Not removed', detail: (r as any)?.error?.description ?? '' }); },
       error: () => this.toast.add({ severity: 'error', summary: 'Network problem' }),

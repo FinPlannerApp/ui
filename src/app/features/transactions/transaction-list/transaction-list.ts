@@ -610,13 +610,25 @@ export class TransactionList implements OnInit, OnDestroy {
     try { localStorage.setItem(TransactionList.SAVED_KEY, JSON.stringify(this.savedFilters())); } catch { /* storage unavailable */ }
   }
   canSaveFilter = computed(() => !!(this.globalSearch().trim() || this.selectedCategory()));
+  filterToSave = signal<{ search: string; category: string | null } | null>(null);
+  filterName = signal('');
+
   saveCurrentFilter(): void {
     const search = this.globalSearch().trim(), category = this.selectedCategory();
     if (!search && !category) return;
-    const name = (window.prompt('Name this filter', search || category || '') ?? '').trim().slice(0, 30);
+    this.filterName.set((search || category || '').slice(0, 30));
+    this.filterToSave.set({ search, category });
+  }
+
+  confirmSaveFilter(): void {
+    const filter = this.filterToSave();
+    if (!filter) return;
+    const { search, category } = filter;
+    const name = this.filterName().trim().slice(0, 30);
     if (!name) return;
     this.savedFilters.update(l => [{ name, search, category }, ...l.filter(f => f.name.toLowerCase() !== name.toLowerCase())].slice(0, 12));
     this.persistSaved();
+    this.filterToSave.set(null);
   }
   applySavedFilter(f: { search: string; category: string | null }): void {
     this.globalSearch.set(f.search);

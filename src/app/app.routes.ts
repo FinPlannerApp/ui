@@ -3,6 +3,7 @@ import { publicGuard } from './core/guards/public-guard';
 import { authGuard } from './core/guards/auth-guard';
 import { adminGuard } from './core/guards/admin-guard';
 import { ColumnDefinition } from './shared/components/data-table/data-table';
+import { budgetPeriodLabel } from './core/models/budget.model';
 import { recurrenceFrequencyLabel } from './core/models/recurring-transaction.model';
 
 // --- Column Definitions (kept static — they are tiny plain objects, not components) ---
@@ -18,7 +19,7 @@ const categoryColumns: ColumnDefinition[] = [
 const budgetColumns: ColumnDefinition[] = [
   { field: 'categoryName', header: 'Category', sortable: true },
   { field: 'amount', header: 'Amount', isCurrency: true, sortable: true },
-  { field: 'period', header: 'Period', sortable: true },
+  { field: 'period', header: 'Period', sortable: true, format: budgetPeriodLabel },
   { field: 'startDate', header: 'Start Date', isDate: true, sortable: true },
 ];
 
@@ -137,6 +138,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
       },
       {
+        path: 'accounts/bank/overview',
+        data: { accountScope: 'bank' },
+        loadComponent: () => import('./features/accounts/accounts-overview/accounts-overview').then(m => m.AccountsOverview)
+      },
+      {
         path: 'accounts/bank/insights',
         data: { accountScope: 'bank' },
         loadComponent: () => import('./features/accounts/accounts-insights/accounts-insights').then(m => m.AccountsInsights)
@@ -160,6 +166,11 @@ export const routes: Routes = [
         path: 'accounts/cards/overview',
         data: { accountScope: 'card' },
         loadComponent: () => import('./features/cards/cards').then(m => m.Cards)
+      },
+      {
+        path: 'accounts/cards/debit',
+        data: { accountScope: 'card' },
+        loadComponent: () => import('./features/cards/debit-cards').then(m => m.DebitCards)
       },
       {
         path: 'accounts/cards/what-if',

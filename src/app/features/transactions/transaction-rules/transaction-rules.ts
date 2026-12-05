@@ -1,3 +1,4 @@
+import { ConfirmationService } from 'primeng/api';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { TRANSACTIONS_TABS } from '../transactions-tabs';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TransactionRulesPage implements OnInit {
+  private confirmationService = inject(ConfirmationService);
   private api = inject(GenericApi);
   private notify = inject(NotificationService);
   private categoryService = inject(Category);
@@ -97,8 +99,20 @@ export class TransactionRulesPage implements OnInit {
     } catch { this.notify.showError('Could not update the rule.'); }
   }
 
-  async remove(r: TransactionRule): Promise<void> {
-    if (!window.confirm(`Delete the rule "${r.name}"? Existing transactions are not changed.`)) return;
+  remove(r: TransactionRule): void {
+    this.confirmationService.confirm({
+      header: `Delete the rule "${r.name}"?`,
+      message: "Existing transactions stay as they are.",
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete rule',
+      rejectLabel: 'Cancel',
+      defaultFocus: 'reject',
+      acceptButtonProps: { severity: 'danger' },
+      accept: () => void this.deleteRule(r),
+    });
+  }
+
+  private async deleteRule(r: TransactionRule): Promise<void> {
     try {
       await firstValueFrom(this.api.post<boolean>('transaction-rules/delete', { id: r.id }));
       this.rules.update(l => l.filter(x => x.id !== r.id));

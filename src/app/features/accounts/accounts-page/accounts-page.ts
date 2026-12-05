@@ -7,7 +7,7 @@ import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { AccountState } from '../../../core/state/account-state.service';
 import { GenericApi } from '../../../core/services/generic-api';
-import { Account } from '../account';
+import { Account, CashRole, isBankAccount, isOwnMoney } from '../account';
 import { AccountForm } from '../account-form/account-form';
 import { AdjustBalance } from '../adjust-balance/adjust-balance';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -136,12 +136,14 @@ export class AccountsPage implements OnInit {
     if (scope === 'all') return list;
     return list.filter(a => {
       const catLower = (a.accountCategoryName || '').toLowerCase();
-      if (scope === 'bank') return a.accountType === AccountType.Bank || (a.accountType == null && (catLower.includes('bank') || catLower.includes('savings') || catLower.includes('checking')));
-      if (scope === 'card') return this.isCreditCard(a);
-      if (scope === 'loan') return a.accountType === AccountType.Loan || catLower.includes('loan') || catLower.includes('mortgage') || catLower.includes('emi');
+      const hasLegacyType = a.accountType == null || a.accountType === AccountType.Other;
+      if (scope === 'bank') return isBankAccount(a);
+      if (scope === 'card') return hasLegacyType ? this.isCreditCard(a) : a.accountType === AccountType.CreditCard;
+      if (scope === 'loan') return hasLegacyType ? this.isLoanAccount(a) : a.accountType === AccountType.Loan;
       if (scope === 'wallet') return !this.isCreditCard(a) && !this.isLoanAccount(a) && a.accountType !== AccountType.Bank && a.accountType !== AccountType.Investment &&
         (a.accountType === AccountType.Cash || catLower.includes('cash') || catLower.includes('wallet') || catLower.includes('upi') || catLower.includes('prepaid') || catLower.includes('pay'));
-      if (scope === 'investment') return a.accountType === AccountType.Investment || catLower.includes('investment') || catLower.includes('stock') || catLower.includes('fund');
+      if (scope === 'investment') return a.accountType === AccountType.Investment ||
+        (hasLegacyType && (catLower.includes('investment') || catLower.includes('stock') || catLower.includes('fund')));
       return true;
     });
   });
@@ -170,26 +172,56 @@ export class AccountsPage implements OnInit {
     return list;
   });
 
-  totalAssetBalance = computed(() => {
-    return this.scopedAccounts()
-      .filter(a => !this.isLiabilityAccount(a) && a.balance > 0)
-      .reduce((sum, a) => sum + a.balance, 0);
-  });
+  readonly summaryAmounts = computed(() => {
+    const scoped = this.scopedAccounts();
+    const owned = scoped.filter(isOwnMoney);
+    const sumBalances = (accounts: Account[]) => accounts.reduce((total, account) => total + account.balance, 0);
+    const ownedBalance = sumBalances(owned);
 
-  totalLiabilities = computed(() => {
-    return this.scopedAccounts()
-      .reduce((sum, a) => {
-        if (this.isLiabilityAccount(a)) {
-          return sum + Math.abs(a.balance);
-        } else if (a.balance < 0) {
-          return sum + Math.abs(a.balance);
-        }
-        return sum;
-      }, 0);
-  });
-
-  netWorth = computed(() => {
-    return this.totalAssetBalance() - this.totalLiabilities();
+    switch (this.accountScope()) {
+      case 'bank': {
+        const spendable = owned.filter(account => !account.isLiability &&
+          ((account.cashRole ?? CashRole.Auto) === CashRole.Auto || account.cashRole === CashRole.Spendable));
+        const emergency = owned.filter(account => !account.isLiability && account.cashRole === CashRole.EmergencyFund);
+        const held = scoped.filter(account => !isOwnMoney(account));
+        return [
+          { label: 'Your bank balance', amount: ownedBalance },
+          { label: 'Spendable cash', amount: sumBalances(spendable) },
+          { label: 'Emergency funds', amount: sumBalances(emergency) },
+          ...(held.length ? [{ label: 'Held for someone else', amount: sumBalances(held) }] : []),
+        ];
+      }
+      case 'card':
+        return [
+          { label: 'Card balances owed', amount: owned.reduce((total, a) => total + Math.max(0, -a.balance), 0) },
+          { label: 'Bills remaining', amount: owned.reduce((total, a) => {
+            const details = a.creditCardDetails;
+            return total + (details?.isPaid || details?.latestBillIsPaid ? 0 : Math.max(0, details?.remainingBillAmount ?? 0));
+          }, 0) },
+        ];
+      case 'loan':
+        return [{
+          label: 'Outstanding principal',
+          amount: owned.reduce((total, a) => total + (this.getLoanSummary(a)?.outstandingPrincipal ?? Math.abs(a.balance)), 0),
+        }];
+      case 'wallet':
+        return [
+          { label: 'Wallet & cash balances', amount: ownedBalance },
+          { label: 'Cashback value', amount: this.filteredCashbackWallets().reduce((total, wallet) => total + wallet.rupeeValue, 0) },
+        ];
+      case 'investment':
+        return [{ label: 'Investment account balances', amount: ownedBalance }];
+      default: {
+        const assets = sumBalances(owned.filter(a => !this.isLiabilityAccount(a) && a.balance > 0));
+        const liabilities = owned.reduce((total, a) =>
+          total + (this.isLiabilityAccount(a) || a.balance < 0 ? Math.abs(a.balance) : 0), 0);
+        return [
+          { label: 'Net worth', amount: assets - liabilities },
+          { label: 'Assets', amount: assets },
+          { label: 'Liabilities & debt', amount: liabilities },
+        ];
+      }
+    }
   });
 
   totalAccountsCount = computed(() => this.scopedAccounts().length + this.filteredCashbackWallets().length);

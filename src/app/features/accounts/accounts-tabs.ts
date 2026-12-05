@@ -14,6 +14,7 @@ export const ACCOUNTS_TABS: ModuleTab[] = [
 
 export const BANK_TABS: ModuleTab[] = [
   { path: '/app/accounts/bank', label: 'Bank Accounts', icon: 'pi pi-building-columns' },
+  { path: '/app/accounts/bank/overview', label: 'Overview', icon: 'pi pi-chart-pie' },
   { path: '/app/accounts/bank/insights', label: 'Bank Insights', icon: 'pi pi-chart-line' },
   { path: '/app/accounts/bank/interest', label: 'Interest', icon: 'pi pi-percentage' },
   { path: '/app/accounts/bank/settings', label: 'Settings', icon: 'pi pi-sliders-h' }
@@ -21,7 +22,8 @@ export const BANK_TABS: ModuleTab[] = [
 
 export const CARD_TABS: ModuleTab[] = [
   { path: '/app/accounts/cards', label: 'Credit Cards', icon: 'pi pi-credit-card' },
-  { path: '/app/accounts/cards/overview', label: 'Limits, Bills & Debit Cards', icon: 'pi pi-chart-bar' },
+  { path: '/app/accounts/cards/overview', label: 'Limits & Bills', icon: 'pi pi-chart-bar' },
+  { path: '/app/accounts/cards/debit', label: 'Debit Cards', icon: 'pi pi-credit-card' },
   { path: '/app/accounts/cards/what-if', label: 'Card What-ifs', icon: 'pi pi-calculator' }
 ];
 
