@@ -47,21 +47,6 @@ export interface PaymentAppWallet {
   lastVerifiedAt?: string | null;
 }
 
-export interface WalletRecommendation {
-  paymentAppName: string;
-  walletType: number;
-  availableRupeeValue: number;
-  cashbackUsable: number;
-  expectedNewCashback: number;
-  convenienceFee: number;
-  payFromPocket: number;
-  netBenefit: number;
-  nextExpiryDate?: string | null;
-  daysUntilExpiry?: number | null;
-  eligibilityNote?: string | null;
-  isEligible: boolean;
-}
-
 @Component({
   selector: 'app-cashback-wallets',
   standalone: true,
@@ -121,13 +106,6 @@ export class CashbackWallets implements OnInit {
     expiresAt: null as Date | null
   };
 
-  // Smart Optimiser
-  optBillAmount = signal<number | null>(1500);
-  optCategory = signal<string>('');
-  optMode = signal<'MaxSavings' | 'EarliestExpiry' | 'MinOutOfPocket'>('MaxSavings');
-  optLoading = signal(false);
-  recommendations = signal<WalletRecommendation[]>([]);
-
   readonly walletTypeOptions = [
     { label: 'Cashback (₹)', value: 0 },
     { label: 'Reward Points', value: 1 },
@@ -156,12 +134,6 @@ export class CashbackWallets implements OnInit {
     { label: 'Expired (−)', value: 2 }
   ];
 
-  readonly optimiserModeOptions = [
-    { label: 'Maximum Net Savings', value: 'MaxSavings' },
-    { label: 'Earliest Expiry First', value: 'EarliestExpiry' },
-    { label: 'Minimum Out-of-Pocket', value: 'MinOutOfPocket' }
-  ];
-
   filteredWallets = computed(() => {
     const list = this.wallets();
     return this.showArchived() ? list : list.filter(w => w.status !== 2);
@@ -179,7 +151,6 @@ export class CashbackWallets implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
-    void this.runOptimiser();
   }
 
   private async load(): Promise<void> {
@@ -254,7 +225,6 @@ export class CashbackWallets implements OnInit {
       this.editing.set(null);
       await this.load();
       if (this.expandedApp() === wallet.paymentAppName) await this.loadHistory(wallet.paymentAppName, 1);
-      void this.runOptimiser();
       this.notificationService.showSuccess('Wallet balance updated.');
     } catch (error) {
       this.notificationService.showError(error instanceof Error ? error.message : 'Could not update wallet balance.');
@@ -320,7 +290,6 @@ export class CashbackWallets implements OnInit {
       this.profileDialogOpen.set(false);
       this.notificationService.showSuccess('Wallet saved.');
       await this.load();
-      void this.runOptimiser();
     } catch (err: any) {
       this.notificationService.showError(err?.message || 'Could not save wallet.');
     } finally {
@@ -357,34 +326,10 @@ export class CashbackWallets implements OnInit {
       this.notificationService.showSuccess('Wallet transaction recorded.');
       await this.load();
       if (this.expandedApp() === this.txForm.paymentAppName) await this.loadHistory(this.txForm.paymentAppName, 1);
-      void this.runOptimiser();
     } catch (err: any) {
       this.notificationService.showError(err?.message || 'Could not record transaction.');
     } finally {
       this.txSaving.set(false);
-    }
-  }
-
-  async runOptimiser(): Promise<void> {
-    const amount = this.optBillAmount();
-    if (!amount || amount <= 0) {
-      this.recommendations.set([]);
-      return;
-    }
-    this.optLoading.set(true);
-    try {
-      const res = await firstValueFrom(this.api.post<WalletRecommendation[]>('Accounts/payment-app-wallets/recommend', {
-        billAmount: amount,
-        category: this.optCategory().trim() || null,
-        mode: this.optMode()
-      }));
-      if (res.isSuccess) {
-        this.recommendations.set(res.value ?? []);
-      }
-    } catch {
-      // ignore
-    } finally {
-      this.optLoading.set(false);
     }
   }
 }

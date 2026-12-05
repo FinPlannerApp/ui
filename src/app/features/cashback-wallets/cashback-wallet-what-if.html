@@ -1,0 +1,76 @@
+<div class="p-2 sm:p-4 flex flex-col gap-5">
+  <app-module-tabs [tabs]="tabs" label="Wallets sections" />
+  <div class="glass-card p-4 rounded-2xl border border-white/10 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold text-[var(--text-main)] m-0 flex items-center gap-2">
+          <i class="pi pi-sparkles text-emerald-400"></i>
+          <span>Smart Bill Payment Calculator</span>
+        </h1>
+        <p class="text-xs text-[var(--text-muted)] m-0 mt-0.5">
+          Compare eligible wallets based on balance, expiry urgency, redemption caps, fees, and expected new cashback.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+      <div class="flex flex-col gap-1">
+        <label for="opt-amt" class="text-xs text-[var(--text-muted)] font-semibold">Bill Amount (₹)</label>
+        <p-inputNumber inputId="opt-amt" [ngModel]="optBillAmount()" (ngModelChange)="optBillAmount.set($event)"
+          mode="currency" currency="INR" locale="en-IN" [min]="1" class="w-full" styleClass="w-full"></p-inputNumber>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="opt-cat" class="text-xs text-[var(--text-muted)] font-semibold">Bill Category (optional)</label>
+        <input id="opt-cat" type="text" pInputText [ngModel]="optCategory()" (ngModelChange)="optCategory.set($event)"
+          placeholder="e.g. Credit Card, Electricity" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="opt-mode" class="text-xs text-[var(--text-muted)] font-semibold">Optimise For</label>
+        <p-select inputId="opt-mode" [options]="optimiserModeOptions" [ngModel]="optMode()"
+          (ngModelChange)="optMode.set($event); runOptimiser()" optionLabel="label" optionValue="value"
+          appendTo="body" class="w-full" styleClass="w-full"></p-select>
+      </div>
+      <p-button label="Calculate Best Wallet" icon="pi pi-calculator" [loading]="optLoading()" (onClick)="runOptimiser()"></p-button>
+    </div>
+
+    @if (recommendations().length > 0) {
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-1">
+        @for (r of recommendations().slice(0, 3); track r.paymentAppName; let idx = $index) {
+          <div class="p-3.5 rounded-2xl border flex flex-col gap-2"
+               [ngClass]="idx === 0 && r.isEligible ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-[var(--surface-border)] bg-[var(--surface)]'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-[var(--text-main)] truncate">{{ r.paymentAppName }}</span>
+              @if (idx === 0 && r.isEligible) {
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Best Choice</span>
+              } @else if (!r.isEligible) {
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300">Not Eligible</span>
+              }
+            </div>
+            <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap gap-2">
+              <span>Balance: {{ r.availableRupeeValue | currency:'INR':'symbol':'1.0-0' }}</span>
+              @if (r.daysUntilExpiry !== null && r.daysUntilExpiry !== undefined) {
+                <span class="text-amber-300">· Exp in {{ r.daysUntilExpiry }}d</span>
+              }
+            </div>
+            @if (r.eligibilityNote) {
+              <div class="text-xs text-rose-300">{{ r.eligibilityNote }}</div>
+            } @else {
+              <div class="grid grid-cols-2 gap-1.5 text-xs pt-2 border-t border-[var(--surface-border)]">
+                <span class="text-[var(--text-muted)]">Cashback usable</span>
+                <span class="text-right font-bold text-emerald-400">{{ r.cashbackUsable | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">New cashback</span>
+                <span class="text-right font-semibold">{{ r.expectedNewCashback | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">Convenience fee</span>
+                <span class="text-right">{{ r.convenienceFee | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)] font-semibold">Pay from pocket</span>
+                <span class="text-right font-extrabold text-[var(--text-main)]">{{ r.payFromPocket | currency:'INR':'symbol':'1.2-2' }}</span>
+                <span class="text-[var(--text-muted)]">Net benefit</span>
+                <span class="text-right font-bold text-sky-400">{{ r.netBenefit | currency:'INR':'symbol':'1.2-2' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

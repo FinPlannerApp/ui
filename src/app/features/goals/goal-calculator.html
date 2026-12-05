@@ -1,0 +1,67 @@
+<div class="page page-stack py-3 md:py-6">
+  <app-module-tabs [tabs]="tabs" label="Goals sections" />
+  <h1 class="text-2xl font-bold text-main m-0">Goal Calculator</h1>
+
+  <section class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+    @if (goals().length) {
+      <div class="flex flex-col gap-1 max-w-sm">
+        <label for="calculator-goal" class="text-sm font-semibold text-main">Start from a saved goal</label>
+        <p-select inputId="calculator-goal" [options]="goals()" optionLabel="name" optionValue="id"
+          [ngModel]="selectedGoalId" (ngModelChange)="useGoal($event)" placeholder="Choose a goal"
+          [showClear]="true" appendTo="body" fluid />
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-target" class="text-sm font-semibold text-main">Target amount</label>
+        <p-inputnumber inputId="goal-target" [(ngModel)]="target" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        <p class="text-xs text-muted m-0">When using inflation, enter the target in today’s rupees.</p>
+      </div>
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-savings" class="text-sm font-semibold text-main">Already saved</label>
+        <p-inputnumber inputId="goal-savings" [(ngModel)]="savings" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+      </div>
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-months" class="text-sm font-semibold text-main">Months to save</label>
+        <p-inputnumber inputId="goal-months" [(ngModel)]="months" [min]="1" [max]="600" [maxFractionDigits]="0" fluid />
+      </div>
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-inflation" class="text-sm font-semibold text-main">Annual inflation</label>
+        <p-inputnumber inputId="goal-inflation" [(ngModel)]="inflation" [min]="0" [max]="30" suffix="%" [maxFractionDigits]="2" fluid />
+      </div>
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-return" class="text-sm font-semibold text-main">Assumed annual return</label>
+        <p-inputnumber inputId="goal-return" [(ngModel)]="annualReturn" [min]="-50" [max]="30" suffix="%" [maxFractionDigits]="2" fluid />
+      </div>
+      <div class="min-w-0 flex flex-col gap-1">
+        <label for="goal-contribution" class="text-sm font-semibold text-main">Planned monthly saving (optional)</label>
+        <p-inputnumber inputId="goal-contribution" [(ngModel)]="monthlyContribution" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+      </div>
+    </div>
+
+    @if (estimate(); as result) {
+      <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-[var(--surface-border)] pt-4 m-0">
+        <div class="min-w-0">
+          <dt class="text-xs text-muted">Target after inflation</dt>
+          <dd class="text-lg font-bold text-main m-0 mt-1">{{ result.futureTarget | currency:'INR' }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-xs text-muted">Monthly saving needed</dt>
+          <dd class="text-lg font-bold text-main m-0 mt-1">{{ result.monthlyRequired | currency:'INR' }}</dd>
+        </div>
+        @if (result.projected !== null) {
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Projected savings</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ result.projected | currency:'INR' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Estimated shortfall</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ result.shortfall | currency:'INR' }}</dd>
+          </div>
+        }
+      </dl>
+    }
+    <p class="text-xs text-muted m-0">The estimate assumes a steady return and deposits at the end of each month. Use 0% for a scenario with no growth or inflation. Calculator inputs are separate from your saved goals.</p>
+  </section>
+</div>

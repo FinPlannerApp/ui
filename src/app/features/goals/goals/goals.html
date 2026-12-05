@@ -2,6 +2,7 @@
 <p-confirmDialog></p-confirmDialog>
 
 <div class="page page-stack py-3 md:py-6">
+  <app-module-tabs [tabs]="tabs" label="Goals sections" />
   <app-page-header title="Goals" backLink="/app/dashboard" />
 
   @if (!showForm()) {
@@ -132,7 +133,7 @@
                 <span class="absolute top-0 bottom-0 w-px" [style.left.%]="m"
                   [style.background]="goal.progressPercent >= m ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)'"></span>
               }
-              @if (goal.expectedPercent !== null && goal.status !== 'achieved') {
+              @if (goal.expectedPercent != null && goal.status !== 'achieved') {
                 <span class="absolute w-0.5 rounded" style="top:-3px;bottom:-3px;background:#fff" [style.left.%]="goal.expectedPercent"
                   title="Where you'd be today if you saved evenly toward the date"></span>
               }
@@ -151,7 +152,7 @@
               </p>
             }
 
-            @if (goal.requiredMonthlySaving !== null && !goal.isAchieved) {
+            @if (goal.requiredMonthlySaving != null && goal.targetDate && !goal.isAchieved) {
               <p class="text-xs text-secondary m-0">
                 Need to save about {{ goal.requiredMonthlySaving | currency:'INR' }}/month to hit this by
                 {{ goal.targetDate | date:'mediumDate' }}.

@@ -77,6 +77,12 @@ export class Layout {
           { label: 'Recurring', icon: 'pi pi-sync', routerLink: '/app/recurring-transactions', command: () => { this.sidebarVisible = false; } },
           { label: 'Split', icon: 'pi pi-users', routerLink: '/app/split', command: () => { this.sidebarVisible = false; } },
           { label: 'Merchants', icon: 'pi pi-shop', routerLink: '/app/merchants', command: () => { this.sidebarVisible = false; } },
+        ],
+      },
+      {
+        label: 'Categories',
+        items: [
+          { label: 'Account Categories', icon: 'pi pi-folder', routerLink: '/app/account-categories', command: () => { this.sidebarVisible = false; } },
           { label: 'Transaction Categories', icon: 'pi pi-tag', routerLink: '/app/transaction-categories', command: () => { this.sidebarVisible = false; } },
         ],
       },

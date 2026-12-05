@@ -25,7 +25,7 @@ interface Holding {
   gain: number; gainPercent: number | null; xirrPercent: number | null; monthlySip: number;
   units?: number | null; autoValuation?: boolean; lastPrice?: number | null; lastPriceDate?: string | null; lastPriceError?: string | null;
 }
-interface Overview {
+export interface InvestmentOverview {
   totalNetInvested: number; totalValue: number; totalGain: number; totalGainPercent: number | null;
   portfolioXirrPercent: number | null; monthlySipTotal: number;
   holdings: Holding[];
@@ -58,7 +58,7 @@ export class Investments {
   readonly freqLabel = (f: number) => FREQ[f] ?? '';
   readonly color = (i: number) => COLORS[i % COLORS.length];
 
-  data = signal<Overview | null>(null);
+  data = signal<InvestmentOverview | null>(null);
   loading = signal(true);
   failed = signal(false);
 
@@ -86,25 +86,6 @@ export class Investments {
   unitsLabel = (k: number) => k === 0 ? 'Units held' : 'Shares held';
   saving = signal(false);
 
-  // illustration only
-  projReturn: number | null = null;
-  projYears = 10;
-  projStepUp = 0;
-  readonly yearOptions = [5, 10, 15, 20].map(y => ({ label: y + ' years', value: y }));
-
-  /** What today's value plus today's SIPs could become at an assumed yearly return. An illustration, not a forecast. */
-  projection(d: Overview) {
-    const guess = d.portfolioXirrPercent ?? 10;
-    const rate = (this.projReturn ?? Math.min(15, Math.max(4, guess))) / 100;
-    const m = Math.pow(1 + rate, 1 / 12) - 1;
-    let value = d.totalValue, put = 0, sip = d.monthlySipTotal;
-    for (let i = 1; i <= this.projYears * 12; i++) {
-      value = value * (1 + m) + sip; put += sip;
-      if (i % 12 === 0) sip *= 1 + (this.projStepUp || 0) / 100;
-    }
-    return { value: Math.round(value), contributed: Math.round(put), rate: Math.round(rate * 1000) / 10 };
-  }
-
   empty = computed(() => (this.data()?.holdings.length ?? 0) === 0);
 
   constructor() {
@@ -116,8 +97,8 @@ export class Investments {
 
   load() {
     this.loading.set(true); this.failed.set(false);
-    this.api.get<Overview>('Accounts/investments-overview').subscribe({
-      next: r => { if (r.isSuccess) this.data.set(r.value as Overview); else this.failed.set(true); this.loading.set(false); },
+    this.api.get<InvestmentOverview>('Accounts/investments-overview').subscribe({
+      next: r => { if (r.isSuccess) this.data.set(r.value as InvestmentOverview); else this.failed.set(true); this.loading.set(false); },
       error: () => { this.failed.set(true); this.loading.set(false); },
     });
   }

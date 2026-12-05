@@ -2,7 +2,8 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ModuleTabs } from '../../../shared/components/module-tabs/module-tabs';
+import { GOAL_TABS } from '../goal-tabs';
 import { ConfirmationService } from 'primeng/api';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { GoalService } from '../goal.service';
@@ -15,10 +16,11 @@ import { toDateOnlyString, fromDateOnlyString } from '../../../core/utils/date-u
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [PageHeader, CommonModule, FormsModule, ...sharedPrimeModules],
+  imports: [PageHeader, CommonModule, FormsModule, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './goals.html',
 })
 export class Goals implements OnInit {
+  readonly tabs = GOAL_TABS;
   private goalService = inject(GoalService);
   private notificationService = inject(NotificationService);
   private confirmationService = inject(ConfirmationService);

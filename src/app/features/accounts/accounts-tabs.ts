@@ -34,12 +34,14 @@ export const LOAN_TABS: ModuleTab[] = [
 
 export const WALLET_TABS: ModuleTab[] = [
   { path: '/app/accounts/wallets', label: 'Wallets & Cash', icon: 'pi pi-money-bill' },
-  { path: '/app/cashback-wallets', label: 'Cashback Wallets', icon: 'pi pi-gift' }
+  { path: '/app/cashback-wallets', label: 'Cashback Wallets', icon: 'pi pi-gift' },
+  { path: '/app/cashback-wallets/what-if', label: 'What-ifs', icon: 'pi pi-calculator' }
 ];
 
 export const INVESTMENT_TABS: ModuleTab[] = [
   { path: '/app/accounts/investments', label: 'Investment Accounts', icon: 'pi pi-chart-line' },
-  { path: '/app/investments', label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar' }
+  { path: '/app/investments', label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar' },
+  { path: '/app/investments/what-if', label: 'What-ifs', icon: 'pi pi-calculator' }
 ];
 
 export function tabsForScope(scope: AccountScope | undefined | null): ModuleTab[] {

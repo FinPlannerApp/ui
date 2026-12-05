@@ -59,6 +59,14 @@ Copy `src/environments/environment.template.ts` to `environment.ts` and fill in 
 - Open **Cards → Debit Cards** for bank-linked debit cards and **Cards → Limits & Bills** for credit card utilisation and bill details.
 - Under **Investments → Portfolio & SIPs**, choose **EPF** when adding a holding or use **Update value** on an existing EPF holding. Enter the employee EPF, employer EPF, and pension EPS totals from the passbook. Use the EPF balance including interest as the holding value. EPS contributions are shown separately.
 
+## Calculators and categories
+
+- Under **Investments**, open **What-ifs** to project portfolio growth from current holdings and SIPs.
+- Under **Wallets & Cash**, open **What-ifs** to compare cashback wallets for a bill.
+- Under **Insurance**, use **Term calculator** to estimate a cover gap or **Health calculator** to estimate your out-of-pocket cost for one hospital claim.
+- In **Goals**, open **Goal Calculator** to estimate monthly savings and compare scenarios starting from a saved goal or a manual target.
+- The **Categories** sidebar group contains links to **Account Categories** and **Transaction Categories**.
+
 ## Releasing
 
 Use Conventional Commits and preview the app version with `npm run release:dry`. The API repository owns release notes and database migrations. Push the API changes before the UI changes and follow the [release guide](https://github.com/FinPlannerApp/api/blob/main/docs/RELEASE_NOTES.md) for deployment checks.

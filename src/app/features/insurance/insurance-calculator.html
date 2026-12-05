@@ -1,0 +1,125 @@
+<div class="w-full flex flex-col gap-4 py-4">
+  <app-module-tabs [tabs]="tabs" label="Insurance sections" />
+
+  @if (termMode) {
+    <h1 class="text-2xl font-bold m-0 text-main">Term insurance calculator</h1>
+    <section class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="annualIncome" class="text-sm font-semibold text-main">Yearly income to replace</label>
+          <p-inputnumber inputId="annualIncome" [ngModel]="annualIncome" (ngModelChange)="setIncome($event)" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+          <p class="text-xs text-muted m-0">Use the annual amount your household would need to replace today.</p>
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-years" class="text-sm font-semibold text-main">Years of income support</label>
+          <p-inputnumber inputId="term-years" [(ngModel)]="term.years" [max]="50" [maxFractionDigits]="0" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-inflation" class="text-sm font-semibold text-main">Annual inflation</label>
+          <p-inputnumber inputId="term-inflation" [(ngModel)]="term.inflation" suffix="%" [maxFractionDigits]="2" [max]="30" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-returnRate" class="text-sm font-semibold text-main">Annual return after tax</label>
+          <p-inputnumber inputId="term-returnRate" [(ngModel)]="term.returnRate" suffix="%" [maxFractionDigits]="2" [max]="30" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-debts" class="text-sm font-semibold text-main">Outstanding debts</label>
+          <p-inputnumber inputId="term-debts" [(ngModel)]="term.debts" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-goals" class="text-sm font-semibold text-main">One-off needs in today’s rupees</label>
+          <p-inputnumber inputId="term-goals" [(ngModel)]="term.goals" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+          <p class="text-xs text-muted m-0">For example, education and other family costs.</p>
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-savings" class="text-sm font-semibold text-main">Savings available to your family</label>
+          <p-inputnumber inputId="term-savings" [(ngModel)]="term.savings" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="term-existingCover" class="text-sm font-semibold text-main">Existing term cover</label>
+          <p-inputnumber inputId="term-existingCover" [(ngModel)]="term.existingCover" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+      </div>
+      @if (recordedTermCover(); as cover) {
+        <p-button label="Use recorded term cover" icon="pi pi-shield" severity="secondary" [outlined]="true"
+          (onClick)="term.existingCover = cover" />
+      }
+      @if (annualIncome || term.debts > 0 || term.goals > 0) {
+        @let estimate = termEstimate();
+        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[var(--surface-border)] pt-4 m-0">
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Income support in today’s rupees</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.incomePresentValue | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Estimated term cover needed</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.needed | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Additional cover estimated</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.gap | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+        </dl>
+      }
+      <p class="text-xs text-muted m-0">The estimate grows income support with inflation and discounts each year-end payment by the assumed return. It adds debts and one-off needs, then deducts savings and existing cover to show any gap. Only the yearly income input is saved in this browser.</p>
+    </section>
+  } @else {
+    <h1 class="text-2xl font-bold m-0 text-main">Health insurance calculator</h1>
+    <section class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-bill" class="text-sm font-semibold text-main">Hospital bill in today’s rupees</label>
+          <p-inputnumber inputId="health-bill" [(ngModel)]="health.bill" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-years" class="text-sm font-semibold text-main">Years until treatment</label>
+          <p-inputnumber inputId="health-years" [(ngModel)]="health.years" [max]="50" [maxFractionDigits]="0" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-inflation" class="text-sm font-semibold text-main">Annual medical inflation</label>
+          <p-inputnumber inputId="health-inflation" [(ngModel)]="health.inflation" suffix="%" [maxFractionDigits]="2" [max]="30" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-excludedToday" class="text-sm font-semibold text-main">Excluded costs in today’s rupees</label>
+          <p-inputnumber inputId="health-excludedToday" [(ngModel)]="health.excludedToday" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-remainingCover" class="text-sm font-semibold text-main">Remaining cover for this claim</label>
+          <p-inputnumber inputId="health-remainingCover" [(ngModel)]="health.remainingCover" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+          <p class="text-xs text-muted m-0">For a family floater, enter the remaining shared limit.</p>
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-eligibleLimit" class="text-sm font-semibold text-main">Eligible claim cap (optional)</label>
+          <p-inputnumber inputId="health-eligibleLimit" [(ngModel)]="health.eligibleLimit" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+          <p class="text-xs text-muted m-0">Use the applicable limit for this treatment. Leave blank if none applies.</p>
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-deductible" class="text-sm font-semibold text-main">Deductible for this claim</label>
+          <p-inputnumber inputId="health-deductible" [(ngModel)]="health.deductible" mode="currency" currency="INR" locale="en-IN" [min]="0" fluid />
+        </div>
+        <div class="min-w-0 flex flex-col gap-1">
+          <label for="health-copay" class="text-sm font-semibold text-main">Co-pay</label>
+          <p-inputnumber inputId="health-copay" [(ngModel)]="health.copay" suffix="%" [maxFractionDigits]="2" [max]="100" [min]="0" fluid />
+        </div>
+      </div>
+      @if (health.bill) {
+        @let estimate = healthEstimate();
+        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[var(--surface-border)] pt-4 m-0">
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Projected hospital bill</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.projectedBill | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Estimated insurer payment</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.payout | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">Estimated out of pocket</dt>
+            <dd class="text-lg font-bold text-main m-0 mt-1">{{ estimate.outOfPocket | currency:'INR':'symbol':'1.0-0' }}</dd>
+          </div>
+        </dl>
+      }
+      <p class="text-xs text-muted m-0">This models one hospital claim. It applies inflation to the bill and excluded costs, then applies the claim cap, deductible and co-pay to eligible costs. The payment is limited to your remaining cover. Enter policy limits and deductibles in the rupee amounts that apply when you expect to claim.</p>
+    </section>
+  }
+</div>

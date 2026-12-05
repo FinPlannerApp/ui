@@ -219,12 +219,26 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transactions/transaction-list/transaction-list').then(m => m.TransactionList)
       },
       {
+        path: 'investments/what-if',
+        loadComponent: () => import('./features/investments/investment-what-if').then(m => m.InvestmentWhatIf)
+      },
+      {
         path: 'investments',
         loadComponent: () => import('./features/investments/investments').then(m => m.Investments)
       },
       {
         path: 'obligations',
         loadComponent: () => import('./features/obligations/obligations').then(m => m.Obligations)
+      },
+      {
+        path: 'insurance/term-calculator',
+        data: { calculator: 'term' },
+        loadComponent: () => import('./features/insurance/insurance-calculator').then(m => m.InsuranceCalculator)
+      },
+      {
+        path: 'insurance/health-calculator',
+        data: { calculator: 'health' },
+        loadComponent: () => import('./features/insurance/insurance-calculator').then(m => m.InsuranceCalculator)
       },
       {
         path: 'insurance',
@@ -381,12 +395,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/merchants/merchants/merchants').then(m => m.Merchants)
       },
       {
+        path: 'cashback-wallets/what-if',
+        loadComponent: () => import('./features/cashback-wallets/cashback-wallet-what-if').then(m => m.CashbackWalletWhatIf)
+      },
+      {
         path: 'cashback-wallets',
         loadComponent: () => import('./features/cashback-wallets/cashback-wallets').then(m => m.CashbackWallets)
       },
       {
         path: 'merchants/spending',
         loadComponent: () => import('./features/merchants/merchant-spending/merchant-spending').then(m => m.MerchantSpendingPage)
+      },
+      {
+        path: 'goals/calculator',
+        loadComponent: () => import('./features/goals/goal-calculator').then(m => m.GoalCalculator)
       },
       {
         path: 'goals',

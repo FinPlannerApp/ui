@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { GenericApi } from '../../core/services/generic-api';
 import { sharedPrimeModules } from '../../shared/prime-imports';
+import { ModuleTabs } from '../../shared/components/module-tabs/module-tabs';
+import { INSURANCE_TABS } from './insurance-tabs';
 import { Attachments } from '../../shared/components/attachments/attachments';
 
 interface Policy {
@@ -25,7 +27,6 @@ const INS_ICONS: Record<number, string> = {
   0: 'pi-heart', 1: 'pi-shield', 2: 'pi-users', 3: 'pi-car', 4: 'pi-home', 5: 'pi-globe', 6: 'pi-exclamation-circle', 7: 'pi-plus-circle', 8: 'pi-file',
 };
 const INS_FREQ: Record<number, string> = { 0: 'Monthly', 1: 'Quarterly', 2: 'Half-yearly', 3: 'Yearly', 4: 'One-time' };
-const INCOME_KEY = 'fp.insurance.annualIncome';
 
 const blank = () => ({
   id: 0, kind: 0, name: '', insurer: '', policyNumber: '', insuredPeople: '', nominee: '',
@@ -37,10 +38,11 @@ const blank = () => ({
 @Component({
   selector: 'app-insurance',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, Attachments, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, Attachments, ModuleTabs, ...sharedPrimeModules],
   templateUrl: './insurance.html',
 })
 export class Insurance {
+  readonly tabs = INSURANCE_TABS;
   private confirmationService = inject(ConfirmationService);
   private api = inject(GenericApi);
   private toast = inject(MessageService);
@@ -66,9 +68,6 @@ export class Insurance {
   formOpen = false;
   form = blank();
 
-  /** Optional, kept only in this browser; used for the rule-of-thumb cover check. */
-  annualIncome = signal<number | null>(this.readIncome());
-
   visible = computed(() => {
     const d = this.data(); if (!d) return [];
     return d.policies.filter(p => this.showInactive() || (p.isActive && (p.daysToExpiry === null || p.daysToExpiry >= 0)));
@@ -85,14 +84,6 @@ export class Insurance {
     this.api.post<any>('Accounts/search', { pageNumber: 1, pageSize: 100 }).subscribe({
       next: r => { if (r.isSuccess) this.accounts.set((r.value as any).data ?? []); }, error: () => { /* the form still works without a pay-from account */ },
     });
-  }
-
-  private readIncome(): number | null {
-    try { const v = localStorage.getItem(INCOME_KEY); return v ? +v : null; } catch { return null; }
-  }
-  setIncome(v: number | null) {
-    this.annualIncome.set(v && v > 0 ? v : null);
-    try { if (v && v > 0) localStorage.setItem(INCOME_KEY, String(v)); else localStorage.removeItem(INCOME_KEY); } catch { /* storage unavailable */ }
   }
 
   dueText(p: Policy): string {
