@@ -897,20 +897,23 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
     { label: 'Every month', value: RecurrenceFrequency.Monthly }
   ];
 
-  // ── Itemised bill (items shared by some people, tax and tip shared by what each ordered) ──
+  // ── Itemised bill (items shared by some people, tax, tip and discount shared by what each ordered) ──
   showItemize = signal(false);
   billItems = signal<BillItem[]>([]);
   billTaxMode = signal<ExtraMode>('percent');
   billTaxValue = signal<number | null>(null);
   billTipMode = signal<ExtraMode>('percent');
   billTipValue = signal<number | null>(null);
+  billDiscountMode = signal<ExtraMode>('percent');
+  billDiscountValue = signal<number | null>(null);
   readonly extraModeOptions = [{ label: '%', value: 'percent' }, { label: 'Amount', value: 'amount' }];
 
   billResult = computed(() => itemize({
     items: this.billItems(),
     memberOrder: this.activeMembers().map(m => m.id),
     taxMode: this.billTaxMode(), taxValue: this.billTaxValue(),
-    tipMode: this.billTipMode(), tipValue: this.billTipValue()
+    tipMode: this.billTipMode(), tipValue: this.billTipValue(),
+    discountMode: this.billDiscountMode(), discountValue: this.billDiscountValue()
   }));
 
   /** People in the bill preview, with what each owes. */
@@ -928,6 +931,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
     this.billItems.set([this.blankBillItem(), this.blankBillItem()]);
     this.billTaxValue.set(null);
     this.billTipValue.set(null);
+    this.billDiscountValue.set(null);
     this.showItemize.set(true);
   }
 
@@ -973,6 +977,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
       .map(i => `${i.name.trim() || 'Item'} ${this.sym()}${(i.price ?? 0).toFixed(2)}`);
     if (r.tax > 0) lines.push(`Tax ${this.sym()}${r.tax.toFixed(2)}`);
     if (r.tip > 0) lines.push(`Tip ${this.sym()}${r.tip.toFixed(2)}`);
+    if (r.discount > 0) lines.push(`Discount -${this.sym()}${r.discount.toFixed(2)}`);
     if (!this.expNotes().trim()) this.expNotes.set(lines.join(', '));
 
     this.showItemize.set(false);

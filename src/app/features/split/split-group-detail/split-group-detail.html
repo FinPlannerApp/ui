@@ -986,7 +986,7 @@
 <p-dialog [(visible)]="showItemize" header="Itemise bill" [modal]="true" [focusOnShow]="false" [style]="{ width: '94vw', maxWidth: '34rem' }">
   <div class="flex flex-col gap-3">
     <p class="m-0 text-xs text-[var(--text-muted)]">
-      Add each item and tick who shared it. Tax and tip are split by what each person ordered.
+      Add each item and tick who shared it. Tax, tip, and discount are split by what each person ordered.
     </p>
 
     @for (item of billItems(); track $index; let i = $index) {
@@ -1041,11 +1041,20 @@
             optionLabel="label" optionValue="value" ariaLabel="Tip unit" appendTo="body"></p-select>
         </div>
       </div>
+      <div class="flex flex-col gap-1">
+        <label for="itemised-bill-discount" class="text-xs text-muted font-medium">Discount</label>
+        <div class="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-1.5">
+          <p-inputnumber [ngModel]="billDiscountValue()" (ngModelChange)="billDiscountValue.set($event)" mode="decimal"
+            [minFractionDigits]="0" [maxFractionDigits]="2" [min]="0" inputId="itemised-bill-discount"></p-inputnumber>
+          <p-select [options]="extraModeOptions" [ngModel]="billDiscountMode()" (ngModelChange)="billDiscountMode.set($event)"
+            optionLabel="label" optionValue="value" ariaLabel="Discount unit" appendTo="body"></p-select>
+        </div>
+      </div>
     </div>
 
     <div class="p-3 rounded-xl bg-[var(--glass-bg)] border border-[var(--glass-border)] flex flex-col gap-1.5 text-xs">
       <div class="cluster-between text-muted">
-        <span>Items {{ billResult().subtotal | currency:currencyCode() }} · Tax {{ billResult().tax | currency:currencyCode() }} · Tip {{ billResult().tip | currency:currencyCode() }}</span>
+        <span>Items {{ billResult().subtotal | currency:currencyCode() }} · Tax {{ billResult().tax | currency:currencyCode() }} · Tip {{ billResult().tip | currency:currencyCode() }}@if (billResult().discount > 0) { · Discount -{{ billResult().discount | currency:currencyCode() }} }</span>
         <strong class="text-[var(--text-primary)]">Total {{ billResult().total | currency:currencyCode() }}</strong>
       </div>
       @for (p of billPeople(); track p.name) {

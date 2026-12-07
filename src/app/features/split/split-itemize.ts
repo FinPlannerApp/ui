@@ -1,6 +1,6 @@
 /**
- * Itemised bills: every dish/item is shared by the people who had it, and tax and tip
- * are shared in proportion to what each person ordered. Works in whole paise so the
+ * Itemised bills: every dish/item is shared by the people who had it, and tax, tip, and
+ * discount are shared in proportion to what each person ordered. Works in whole paise so
  * per-person amounts always add up to exactly the bill total (the last person absorbs
  * any rounding remainder, like the server's share calculator).
  */
@@ -20,6 +20,8 @@ export interface ItemizeInput {
   taxValue: number | null;
   tipMode: ExtraMode;
   tipValue: number | null;
+  discountMode?: ExtraMode;
+  discountValue?: number | null;
 }
 
 export interface ItemizeResult {
@@ -28,6 +30,7 @@ export interface ItemizeResult {
   subtotal: number;
   tax: number;
   tip: number;
+  discount: number;
   total: number;
   /** Items with a price but nobody ticked, so they can't be billed to anyone. */
   unassignedItems: number;
@@ -80,23 +83,28 @@ export function itemize(input: ItemizeInput): ItemizeResult {
     mode === 'percent' ? roundHalfEven(subtotal * Math.max(value ?? 0, 0) / 100) : toPaise(Math.max(value ?? 0, 0));
   const tax = extra(input.taxMode, input.taxValue);
   const tip = extra(input.tipMode, input.tipValue);
+  const discount = Math.min(extra(input.discountMode ?? 'percent', input.discountValue ?? null), subtotal + tax + tip);
 
   const weights = order.map(id => base[id]);
   const taxParts = allocate(tax, weights);
   const tipParts = allocate(tip, weights);
+  const discountParts = allocate(discount, weights);
 
   const shares: Record<number, number> = {};
   order.forEach((id, i) => {
-    const paise = base[id] + taxParts[i] + tipParts[i];
+    const paise = Math.max(0, base[id] + taxParts[i] + tipParts[i] - discountParts[i]);
     if (paise > 0) shares[id] = paise / 100;
   });
+
+  const totalPaise = Object.values(shares).reduce((sum, amt) => sum + toPaise(amt), 0);
 
   return {
     shares,
     subtotal: subtotal / 100,
     tax: tax / 100,
     tip: tip / 100,
-    total: (subtotal + tax + tip) / 100,
+    discount: discount / 100,
+    total: totalPaise / 100,
     unassignedItems: unassigned
   };
 }
