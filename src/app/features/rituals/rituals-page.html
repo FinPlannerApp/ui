@@ -61,7 +61,14 @@
                   </span>
                 </div>
                 <span class="font-bold text-emerald-400 shrink-0">
-                  {{ s.allocationMode === 1 ? (s.amountOrPercent + '%') : (s.amountOrPercent | currency:'INR':'symbol':'1.0-0') }}
+                  @if (s.conditionType && s.conditionType !== 0) {
+                    <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] mr-1">{{ conditionLabel(s.conditionType, s.conditionThreshold) }}</span>
+                  }
+                  @if (s.conditionType === 0 || s.conditionType === 4 || s.conditionType === 6 || !s.conditionType) {
+                    {{ s.allocationMode === 1 ? (s.amountOrPercent + '%') : (s.amountOrPercent | currency:'INR':'symbol':'1.0-0') }}
+                  } @else {
+                    <span class="text-cyan-300">Auto</span>
+                  }
                 </span>
               </div>
             }
@@ -129,14 +136,14 @@
       @for (s of form.steps; track $index; let i = $index) {
         <div class="p-3 rounded-xl bg-white/5 border border-[var(--glass-border)] flex flex-col gap-2">
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-            <div class="sm:col-span-8">
-              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Step Name (e.g. EPF, Rent, SIP)</label>
-              <input pInputText [(ngModel)]="s.description" maxlength="200" placeholder="e.g. EPF, Home Loan EMI, SIP" class="w-full" />
+            <div class="sm:col-span-6">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Step Name (e.g. EPF, Min Bal, CC Bill)</label>
+              <input pInputText [(ngModel)]="s.description" maxlength="200" placeholder="e.g. EPF, Bank 1 Min Balance, CC Bill" class="w-full" />
             </div>
-            <div class="sm:col-span-3">
-              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Mode</label>
-              <p-select [options]="modeOptions" optionLabel="label" optionValue="value"
-                        [(ngModel)]="s.allocationMode" appendTo="body" styleClass="w-full" />
+            <div class="sm:col-span-5">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Rule / Condition</label>
+              <p-select [options]="conditionOptions" optionLabel="label" optionValue="value"
+                        [(ngModel)]="s.conditionType" appendTo="body" class="w-full" styleClass="w-full" />
             </div>
             <div class="sm:col-span-1 flex justify-end">
               <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small" (onClick)="removeStep(i)"></p-button>
@@ -147,18 +154,38 @@
               <label class="text-[11px] text-[var(--text-muted)] block mb-1">From Account (optional)</label>
               <p-select [options]="accountOptions()" optionLabel="label" optionValue="value"
                         [(ngModel)]="s.sourceAccountId" [filter]="true" filterBy="label" [showClear]="true"
-                        placeholder="Default source" appendTo="body" styleClass="w-full" />
+                        placeholder="Default source" appendTo="body" class="w-full" styleClass="w-full" />
             </div>
             <div class="sm:col-span-4">
               <label class="text-[11px] text-[var(--text-muted)] block mb-1">To Account</label>
               <p-select [options]="accountOptions()" optionLabel="label" optionValue="value"
-                        [(ngModel)]="s.targetAccountId" [filter]="true" filterBy="label" placeholder="Target account" appendTo="body" styleClass="w-full" />
+                        [(ngModel)]="s.targetAccountId" [filter]="true" filterBy="label" placeholder="Target account" appendTo="body" class="w-full" styleClass="w-full" />
             </div>
-            <div class="sm:col-span-4">
-              <label class="text-[11px] text-[var(--text-muted)] block mb-1">{{ s.allocationMode === 1 ? 'Percent (%)' : 'Amount (₹)' }}</label>
-              <p-inputnumber [(ngModel)]="s.amountOrPercent" [min]="0" [maxFractionDigits]="2"
-                             class="w-full" styleClass="w-full" inputStyleClass="w-full" />
-            </div>
+            @if (s.conditionType === 1 || s.conditionType === 4 || s.conditionType === 5 || s.conditionType === 6) {
+              <div class="sm:col-span-4">
+                <label class="text-[11px] text-[var(--text-muted)] block mb-1">
+                  {{ s.conditionType === 1 ? 'Min Balance (₹)' : s.conditionType === 4 ? 'Target Goal (₹)' : 'Source Floor (₹)' }}
+                </label>
+                <p-inputnumber [(ngModel)]="s.conditionThreshold" [min]="0" [maxFractionDigits]="2"
+                               class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+              </div>
+            }
+            @if (s.conditionType === 0 || s.conditionType === 4 || s.conditionType === 6) {
+              <div class="sm:col-span-4">
+                <label class="text-[11px] text-[var(--text-muted)] block mb-1">Mode</label>
+                <p-select [options]="modeOptions" optionLabel="label" optionValue="value"
+                          [(ngModel)]="s.allocationMode" appendTo="body" class="w-full" styleClass="w-full" />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="text-[11px] text-[var(--text-muted)] block mb-1">{{ s.allocationMode === 1 ? 'Percent (%)' : 'Amount (₹)' }}</label>
+                <p-inputnumber [(ngModel)]="s.amountOrPercent" [min]="0" [maxFractionDigits]="2"
+                               class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+              </div>
+            } @else if (s.conditionType !== 1 && s.conditionType !== 5) {
+              <div class="sm:col-span-4 flex items-center h-10 text-xs text-cyan-300 font-semibold">
+                <i class="pi pi-sparkles mr-1.5"></i> Auto-calculated on run
+              </div>
+            }
           </div>
         </div>
       }

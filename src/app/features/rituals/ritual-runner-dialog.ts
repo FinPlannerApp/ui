@@ -19,7 +19,27 @@ export interface MoneyRitualStep {
   targetBucketName?: string | null;
   allocationMode: number; // 0=FixedAmount, 1=PercentOfTrigger
   amountOrPercent: number;
+  conditionType?: number;
+  conditionThreshold?: number | null;
   description?: string | null;
+}
+
+export interface PreviewRitualStep {
+  stepId: number;
+  sourceAccountId?: number | null;
+  suggestedAmount: number;
+  isSkipped: boolean;
+  reason: string;
+  sourceBalanceBefore: number;
+  sourceBalanceAfter: number;
+  insufficientSource: boolean;
+}
+
+export interface PreviewRitualResult {
+  ritualId: number;
+  alreadyRunThisMonth: boolean;
+  lastRunAt?: string | null;
+  steps: PreviewRitualStep[];
 }
 
 export interface MonthlyFundingItem {
@@ -75,6 +95,7 @@ export class RitualRunnerDialog {
   readonly sourceOverrides = signal<Record<number, number | null>>({});
   readonly fundingGuide = signal<MonthlyAccountFunding[]>([]);
   readonly loadingGuide = signal(false);
+  readonly previewResult = signal<PreviewRitualResult | null>(null);
   readonly showGuide = signal(true);
   readonly running = signal(false);
   readonly runningStepId = signal<number | null>(null);
@@ -92,13 +113,23 @@ export class RitualRunnerDialog {
     const ov = this.overrides();
     const srcOv = this.sourceOverrides();
     const defaultSrc = this.sourceAccountId() ?? r.sourceAccountId ?? null;
-    return r.steps.map(s => ({
-      step: s,
-      sourceAccountId: srcOv[s.id] !== undefined ? srcOv[s.id] : (s.sourceAccountId ?? defaultSrc),
-      amount: ov[s.id] !== undefined
-        ? ov[s.id]
-        : (s.allocationMode === 1 ? Math.round(trig * (s.amountOrPercent / 100)) : s.amountOrPercent)
-    }));
+    const previewMap = new Map((this.previewResult()?.steps ?? []).map(p => [p.stepId, p]));
+    return r.steps.map(s => {
+      const prev = previewMap.get(s.id);
+      const baseSuggested = prev
+        ? prev.suggestedAmount
+        : (s.allocationMode === 1 ? Math.round(trig * (s.amountOrPercent / 100)) : s.amountOrPercent);
+      const amount = ov[s.id] !== undefined ? ov[s.id] : baseSuggested;
+      return {
+        step: s,
+        sourceAccountId: srcOv[s.id] !== undefined ? srcOv[s.id] : (s.sourceAccountId ?? defaultSrc),
+        amount,
+        reason: prev?.reason ?? '',
+        isSkipped: ov[s.id] !== undefined ? ov[s.id] <= 0 : (prev?.isSkipped ?? false),
+        insufficientSource: prev?.insufficientSource ?? false,
+        sourceBalanceAfter: prev?.sourceBalanceAfter ?? 0
+      };
+    });
   });
 
   readonly totalAmount = computed(() => {
@@ -122,9 +153,25 @@ export class RitualRunnerDialog {
         this.overrides.set({});
         this.sourceOverrides.set({});
         this.completedStepIds.set(new Set());
+        this.previewResult.set(null);
         void this.loadFundingGuide();
+        void this.loadPreview();
       }
     });
+  }
+
+  async loadPreview(): Promise<void> {
+    const r = this.ritual();
+    if (!r) return;
+    try {
+      const res = await firstValueFrom(this.api.post<PreviewRitualResult>(`Rituals/${r.id}/preview`, {
+        sourceAccountId: this.sourceAccountId(),
+        triggerAmount: this.triggerAmount()
+      }));
+      if (res.isSuccess) this.previewResult.set(res.value ?? null);
+    } catch {
+      /* non-critical */
+    }
   }
 
   async loadFundingGuide(): Promise<void> {
@@ -147,9 +194,15 @@ export class RitualRunnerDialog {
     return fallback || 'Default';
   }
 
+  onSourceChange(val: number | null): void {
+    this.sourceAccountId.set(val);
+    void this.loadPreview();
+  }
+
   onTriggerChange(val: number | null): void {
     this.triggerAmount.set(val);
     this.overrides.set({});
+    void this.loadPreview();
   }
 
   updateRowAmount(stepId: number, val: number | null): void {

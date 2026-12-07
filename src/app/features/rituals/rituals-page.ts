@@ -26,6 +26,8 @@ interface EditableStep {
   targetBucketId: number | null;
   allocationMode: number; // 0=FixedAmount, 1=PercentOfTrigger
   amountOrPercent: number | null;
+  conditionType: number; // 0=Always, 1=TopUpToMinBalance, 2=CoverMonthlyShortfall, 3=PayCreditCardDue, 4=CapAtTarget, 5=SweepSourceAboveFloor, 6=SourceMinBalanceGuard, 7=RemainderOfTrigger
+  conditionThreshold: number | null;
   description: string;
 }
 
@@ -53,6 +55,30 @@ export class RitualsPage implements OnInit {
     { label: 'Fixed ₹', value: 0 },
     { label: '% of Trigger', value: 1 }
   ];
+
+  readonly conditionOptions = [
+    { label: 'Always (Fixed / %)', value: 0 },
+    { label: 'Top up to Min Balance', value: 1 },
+    { label: 'Cover Monthly SIP & EMI Shortfall', value: 2 },
+    { label: 'Pay Credit Card Full Due', value: 3 },
+    { label: 'Cap at Goal / Target', value: 4 },
+    { label: 'Sweep Source Above Floor', value: 5 },
+    { label: 'Only if Source ≥ Floor', value: 6 },
+    { label: 'Remainder of Trigger', value: 7 }
+  ];
+
+  conditionLabel(c?: number, threshold?: number | null): string {
+    switch (c) {
+      case 1: return `Min Bal ₹${(threshold ?? 0).toLocaleString('en-IN')}`;
+      case 2: return 'SIP & EMI Shortfall';
+      case 3: return 'CC Full Due';
+      case 4: return `Cap ₹${(threshold ?? 0).toLocaleString('en-IN')}`;
+      case 5: return `Sweep > ₹${(threshold ?? 0).toLocaleString('en-IN')}`;
+      case 6: return `If Src ≥ ₹${(threshold ?? 0).toLocaleString('en-IN')}`;
+      case 7: return 'Remainder';
+      default: return '';
+    }
+  }
 
   readonly accountOptions = computed(() =>
     this.accountState.accounts().map(a => ({ label: a.name, value: a.id }))
@@ -89,7 +115,7 @@ export class RitualsPage implements OnInit {
       description: '',
       sourceAccountId: null,
       defaultAmount: null,
-      steps: autoRecommend ? [] : [{ stepType: 0, sourceAccountId: null, targetAccountId: null, targetBucketId: null, allocationMode: 0, amountOrPercent: null, description: '' }]
+      steps: autoRecommend ? [] : [{ stepType: 0, sourceAccountId: null, targetAccountId: null, targetBucketId: null, allocationMode: 0, amountOrPercent: null, conditionType: 0, conditionThreshold: null, description: '' }]
     };
     this.formOpen.set(true);
     if (autoRecommend) void this.loadRecommendations();
@@ -110,6 +136,8 @@ export class RitualsPage implements OnInit {
         targetBucketId: null,
         allocationMode: s.allocationMode,
         amountOrPercent: s.amountOrPercent,
+        conditionType: s.conditionType ?? 0,
+        conditionThreshold: s.conditionThreshold ?? null,
         description: s.description ?? ''
       }))
     };
@@ -117,7 +145,7 @@ export class RitualsPage implements OnInit {
   }
 
   addStep(): void {
-    this.form.steps.push({ stepType: 0, sourceAccountId: null, targetAccountId: null, targetBucketId: null, allocationMode: 0, amountOrPercent: null, description: '' });
+    this.form.steps.push({ stepType: 0, sourceAccountId: null, targetAccountId: null, targetBucketId: null, allocationMode: 0, amountOrPercent: null, conditionType: 0, conditionThreshold: null, description: '' });
   }
 
   removeStep(i: number): void {
@@ -143,6 +171,8 @@ export class RitualsPage implements OnInit {
       targetBucketId: null,
       allocationMode: 0,
       amountOrPercent: rec.suggestedAmount,
+      conditionType: 0,
+      conditionThreshold: null,
       description: rec.reason
     });
   }
@@ -160,7 +190,9 @@ export class RitualsPage implements OnInit {
         description: this.form.description || null,
         sourceAccountId: this.form.sourceAccountId,
         defaultAmount: this.form.defaultAmount,
-        steps: this.form.steps.filter(s => (s.amountOrPercent ?? 0) > 0)
+        steps: this.form.steps
+          .filter(s => s.conditionType !== 0 || (s.amountOrPercent ?? 0) > 0)
+          .map(s => ({ ...s, amountOrPercent: s.amountOrPercent ?? 0 }))
       }));
       if (res.isSuccess) {
         this.formOpen.set(false);

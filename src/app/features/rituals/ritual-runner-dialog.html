@@ -6,11 +6,18 @@
         <p class="text-xs text-[var(--text-muted)] m-0">{{ r.description }}</p>
       }
 
+      @if (previewResult()?.alreadyRunThisMonth) {
+        <div class="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
+          <i class="pi pi-exclamation-triangle text-amber-400"></i>
+          <span>This ritual was already run this month ({{ previewResult()?.lastRunAt | date:'mediumDate' }}) — review amounts before executing again.</span>
+        </div>
+      }
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-semibold text-main">Default Source Account</label>
           <p-select [options]="sourceAccounts()" optionLabel="label" optionValue="value"
-                    [ngModel]="sourceAccountId()" (ngModelChange)="sourceAccountId.set($event)"
+                    [ngModel]="sourceAccountId()" (ngModelChange)="onSourceChange($event)"
                     [filter]="true" filterBy="label" placeholder="Select source account" appendTo="body" class="w-full" styleClass="w-full" />
         </div>
         <div class="flex flex-col gap-1.5">
@@ -109,6 +116,18 @@
                 @if (row.step.description) {
                   <div class="text-[11px] text-[var(--text-muted)] pl-6">
                     {{ accountName(row.sourceAccountId, row.step.sourceAccountName || r.sourceAccountName) + ' → ' + (row.step.targetAccountName || 'Account') }}
+                  </div>
+                }
+                @if (row.reason) {
+                  <div class="text-[11px] pl-6 mt-0.5 flex flex-wrap items-center gap-1.5"
+                       [class.text-[var(--text-muted)]]="row.isSkipped"
+                       [class.text-cyan-300]="!row.isSkipped">
+                    <span>{{ row.reason }}</span>
+                  </div>
+                }
+                @if (row.insufficientSource) {
+                  <div class="text-[11px] pl-6 text-rose-400 font-semibold">
+                    Warning: source balance goes to {{ row.sourceBalanceAfter | currency:'INR':'symbol':'1.0-0' }}
                   </div>
                 }
               </div>
