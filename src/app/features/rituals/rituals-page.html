@@ -1,0 +1,173 @@
+<div class="w-full flex flex-col gap-5 py-4">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-extrabold m-0 gradient-text">Money Rituals</h1>
+      <p class="text-sm text-[var(--text-muted)] mt-1 mb-0">
+        Automate your Salary Day or bonus split in one click — transfer to obligations, MF SIPs, EPF, and goal accounts.
+      </p>
+    </div>
+    <p-button label="New Ritual" icon="pi pi-plus" (onClick)="openForm()"></p-button>
+  </div>
+
+  @if (loading()) {
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <p-skeleton height="180px" borderRadius="16px"></p-skeleton>
+      <p-skeleton height="180px" borderRadius="16px"></p-skeleton>
+    </div>
+  } @else if (rituals().length === 0) {
+    <div class="glass-card p-8 rounded-2xl text-center flex flex-col items-center gap-3">
+      <i class="pi pi-bolt text-4xl text-amber-400"></i>
+      <div class="text-lg font-bold text-main">Create your Salary Day Ritual</div>
+      <p class="text-sm text-[var(--text-muted)] max-w-md m-0">
+        Set up your monthly payday routine once — we can even recommend transfers based on your active SIPs, obligations, and goals.
+      </p>
+      <p-button label="Create Salary Ritual" icon="pi pi-sparkles" (onClick)="openForm(true)"></p-button>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @for (r of rituals(); track r.id) {
+        <div class="glass-card p-5 rounded-2xl border border-[var(--glass-border)] flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <i class="pi text-amber-400" [ngClass]="r.icon || 'pi-bolt'"></i>
+                <h2 class="text-base font-extrabold m-0 text-main truncate">{{ r.name }}</h2>
+              </div>
+              @if (r.description) {
+                <p class="text-xs text-[var(--text-muted)] mt-1 mb-0">{{ r.description }}</p>
+              }
+              <div class="text-xs text-[var(--text-muted)] mt-1">
+                @if (r.sourceAccountName) { From <b>{{ r.sourceAccountName }}</b> }
+                @if (r.defaultAmount) { · Base {{ r.defaultAmount | currency:'INR':'symbol':'1.0-0' }} }
+                @if (r.lastRunAt) { · Last run {{ r.lastRunAt | date:'mediumDate' }} }
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" pTooltip="Edit ritual" (onClick)="openEdit(r)"></p-button>
+              <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small" pTooltip="Delete ritual" (onClick)="remove(r)"></p-button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 text-xs">
+            @for (s of r.steps; track s.id) {
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/5 border border-white/5">
+                <div class="min-w-0 truncate text-main">
+                  @if (s.description) {
+                    <span class="font-bold text-amber-300">{{ s.description }}</span>
+                    <span class="text-[var(--text-muted)] mx-1.5">·</span>
+                  }
+                  <span>
+                    {{ (s.sourceAccountName || r.sourceAccountName || 'Default') + ' → ' + (s.targetAccountName || s.targetBucketName || 'Account') }}
+                  </span>
+                </div>
+                <span class="font-bold text-emerald-400 shrink-0">
+                  {{ s.allocationMode === 1 ? (s.amountOrPercent + '%') : (s.amountOrPercent | currency:'INR':'symbol':'1.0-0') }}
+                </span>
+              </div>
+            }
+          </div>
+
+          <p-button label="Run Ritual Now" icon="pi pi-bolt" styleClass="w-full" (onClick)="runningRitual.set(r)"></p-button>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create / Edit Ritual Dialog -->
+<p-dialog [header]="form.id ? 'Edit Ritual' : 'Create Money Ritual'" [visible]="formOpen()"
+          (visibleChange)="formOpen.set($event)" [modal]="true" [style]="{ width: '95vw', maxWidth: '46rem' }" appendTo="body">
+  <div class="flex flex-col gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-main">Ritual Name</label>
+        <input pInputText [(ngModel)]="form.name" maxlength="100" placeholder="e.g. Salary Day Ritual" class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-main">Default Source Account</label>
+        <p-select [options]="accountOptions()" optionLabel="label" optionValue="value"
+                  [(ngModel)]="form.sourceAccountId" [filter]="true" filterBy="label" [showClear]="true"
+                  placeholder="Select salary account" appendTo="body" class="w-full" styleClass="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-main">Default Trigger Amount (₹, optional)</label>
+        <p-inputnumber [(ngModel)]="form.defaultAmount" mode="currency" currency="INR" locale="en-IN" [min]="0"
+                       class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-main">Description (optional)</label>
+        <input pInputText [(ngModel)]="form.description" maxlength="300" placeholder="Monthly payday distribution" class="w-full" />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--glass-border)]">
+      <span class="text-xs font-bold text-[var(--text-muted)] uppercase">Distribution Steps</span>
+      <div class="flex gap-2 flex-wrap">
+        <p-button label="Smart Recommendations" icon="pi pi-sparkles" size="small" severity="help" [outlined]="true"
+                  [loading]="recLoading()" (onClick)="loadRecommendations()"></p-button>
+        <p-button label="Add Step" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true"
+                  (onClick)="addStep()"></p-button>
+      </div>
+    </div>
+
+    @if (recommendations().length > 0) {
+      <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/25 flex flex-col gap-2">
+        <div class="text-xs font-bold text-purple-200">Recommended from your SIPs, Obligations &amp; Goals (click to add):</div>
+        <div class="flex flex-wrap gap-2">
+          @for (rec of recommendations(); track $index) {
+            <button type="button" (click)="applyRecommendation(rec)"
+                    class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-white/10 text-xs text-left cursor-pointer text-main">
+              <span class="font-bold text-purple-300">[{{ rec.category }}]</span>
+              {{ rec.targetAccountName }} · <b>{{ rec.suggestedAmount | currency:'INR':'symbol':'1.0-0' }}</b>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="flex flex-col gap-2">
+      @for (s of form.steps; track $index; let i = $index) {
+        <div class="p-3 rounded-xl bg-white/5 border border-[var(--glass-border)] flex flex-col gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+            <div class="sm:col-span-8">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Step Name (e.g. EPF, Rent, SIP)</label>
+              <input pInputText [(ngModel)]="s.description" maxlength="200" placeholder="e.g. EPF, Home Loan EMI, SIP" class="w-full" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">Mode</label>
+              <p-select [options]="modeOptions" optionLabel="label" optionValue="value"
+                        [(ngModel)]="s.allocationMode" appendTo="body" styleClass="w-full" />
+            </div>
+            <div class="sm:col-span-1 flex justify-end">
+              <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small" (onClick)="removeStep(i)"></p-button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+            <div class="sm:col-span-4">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">From Account (optional)</label>
+              <p-select [options]="accountOptions()" optionLabel="label" optionValue="value"
+                        [(ngModel)]="s.sourceAccountId" [filter]="true" filterBy="label" [showClear]="true"
+                        placeholder="Default source" appendTo="body" styleClass="w-full" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">To Account</label>
+              <p-select [options]="accountOptions()" optionLabel="label" optionValue="value"
+                        [(ngModel)]="s.targetAccountId" [filter]="true" filterBy="label" placeholder="Target account" appendTo="body" styleClass="w-full" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="text-[11px] text-[var(--text-muted)] block mb-1">{{ s.allocationMode === 1 ? 'Percent (%)' : 'Amount (₹)' }}</label>
+              <p-inputnumber [(ngModel)]="s.amountOrPercent" [min]="0" [maxFractionDigits]="2"
+                             class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="formOpen.set(false)"></p-button>
+    <p-button label="Save Ritual" icon="pi pi-check" [loading]="saving()" (onClick)="save()"></p-button>
+  </ng-template>
+</p-dialog>
+
+<app-ritual-runner-dialog [ritual]="runningRitual()" (closed)="runningRitual.set(null)" (executed)="load()" />

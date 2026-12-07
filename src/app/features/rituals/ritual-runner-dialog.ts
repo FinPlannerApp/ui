@@ -11,6 +11,8 @@ export interface MoneyRitualStep {
   id: number;
   sortOrder: number;
   stepType: number; // 0=Transfer, 1=SavingsBucket
+  sourceAccountId?: number | null;
+  sourceAccountName?: string | null;
   targetAccountId?: number | null;
   targetAccountName?: string | null;
   targetBucketId?: number | null;
@@ -18,6 +20,24 @@ export interface MoneyRitualStep {
   allocationMode: number; // 0=FixedAmount, 1=PercentOfTrigger
   amountOrPercent: number;
   description?: string | null;
+}
+
+export interface MonthlyFundingItem {
+  kind: string;
+  name: string;
+  frequencyLabel: string;
+  perOccurrenceAmount: number;
+  monthlyEquivalent: number;
+  destinationDetail?: string | null;
+}
+
+export interface MonthlyAccountFunding {
+  accountId: number;
+  accountName: string;
+  currentBalance: number;
+  totalMonthlyNeeded: number;
+  shortfall: number;
+  items: MonthlyFundingItem[];
 }
 
 export interface MoneyRitual {
@@ -38,63 +58,7 @@ export interface MoneyRitual {
   standalone: true,
   imports: [CommonModule, FormsModule, ...sharedPrimeModules],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <p-dialog [header]="'Run Ritual — ' + (ritual()?.name ?? '')" [visible]="ritual() !== null"
-              (visibleChange)="!$event && closed.emit()" [modal]="true" [style]="{ width: '95vw', maxWidth: '38rem' }" appendTo="body">
-      @if (ritual(); as r) {
-        <div class="flex flex-col gap-4">
-          @if (r.description) {
-            <p class="text-xs text-[var(--text-muted)] m-0">{{ r.description }}</p>
-          }
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex flex-col gap-1 text-xs font-semibold text-main">
-              Source Account
-              <p-select [options]="sourceAccounts()" optionLabel="label" optionValue="value"
-                        [ngModel]="sourceAccountId()" (ngModelChange)="sourceAccountId.set($event)"
-                        [filter]="true" filterBy="label" placeholder="Select source account" appendTo="body" styleClass="w-full" />
-            </label>
-            <label class="flex flex-col gap-1 text-xs font-semibold text-main">
-              Salary / Trigger Amount (₹)
-              <p-inputnumber [ngModel]="triggerAmount()" (ngModelChange)="onTriggerChange($event)"
-                             mode="currency" currency="INR" locale="en-IN" [min]="0" styleClass="w-full" />
-            </label>
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Actions to Execute</div>
-            @for (row of stepRows(); track row.step.id) {
-              <div class="p-3 rounded-xl bg-white/5 border border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-sm font-bold text-main flex items-center gap-2">
-                    <i class="pi" [class.pi-arrow-right-arrow-left]="row.step.stepType === 0" [class.pi-box]="row.step.stepType === 1"
-                       [class.text-emerald-400]="row.step.stepType === 0" [class.text-cyan-400]="row.step.stepType === 1"></i>
-                    <span class="truncate">
-                      {{ row.step.stepType === 0 ? ('Transfer → ' + (row.step.targetAccountName || 'Account')) : ('Bucket → ' + (row.step.targetBucketName || 'Savings Bucket')) }}
-                    </span>
-                  </div>
-                  @if (row.step.description) {
-                    <div class="text-[11px] text-[var(--text-muted)]">{{ row.step.description }}</div>
-                  }
-                </div>
-                <p-inputnumber [ngModel]="row.amount" (ngModelChange)="updateRowAmount(row.step.id, $event)"
-                               mode="currency" currency="INR" locale="en-IN" [min]="0" styleClass="w-full sm:w-40 shrink-0" />
-              </div>
-            }
-          </div>
-
-          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs">
-            <span class="font-semibold text-emerald-300">Total Distribution</span>
-            <span class="text-base font-extrabold text-emerald-300">{{ totalAmount() | currency:'INR':'symbol':'1.0-2' }}</span>
-          </div>
-        </div>
-      }
-      <ng-template pTemplate="footer">
-        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="closed.emit()"></p-button>
-        <p-button label="Execute Ritual" icon="pi pi-bolt" [loading]="running()" (onClick)="execute()"></p-button>
-      </ng-template>
-    </p-dialog>
-  `
+  templateUrl: './ritual-runner-dialog.html'
 })
 export class RitualRunnerDialog {
   private api = inject(GenericApi);
@@ -108,7 +72,13 @@ export class RitualRunnerDialog {
   readonly sourceAccountId = signal<number | null>(null);
   readonly triggerAmount = signal<number | null>(null);
   readonly overrides = signal<Record<number, number>>({});
+  readonly sourceOverrides = signal<Record<number, number | null>>({});
+  readonly fundingGuide = signal<MonthlyAccountFunding[]>([]);
+  readonly loadingGuide = signal(false);
+  readonly showGuide = signal(true);
   readonly running = signal(false);
+  readonly runningStepId = signal<number | null>(null);
+  readonly completedStepIds = signal<Set<number>>(new Set());
 
   readonly sourceAccounts = computed(() =>
     this.accountState.accounts()
@@ -120,17 +90,28 @@ export class RitualRunnerDialog {
     if (!r) return [];
     const trig = this.triggerAmount() ?? 0;
     const ov = this.overrides();
+    const srcOv = this.sourceOverrides();
+    const defaultSrc = this.sourceAccountId() ?? r.sourceAccountId ?? null;
     return r.steps.map(s => ({
       step: s,
+      sourceAccountId: srcOv[s.id] !== undefined ? srcOv[s.id] : (s.sourceAccountId ?? defaultSrc),
       amount: ov[s.id] !== undefined
         ? ov[s.id]
         : (s.allocationMode === 1 ? Math.round(trig * (s.amountOrPercent / 100)) : s.amountOrPercent)
     }));
   });
 
-  readonly totalAmount = computed(() =>
-    this.stepRows().reduce((sum, x) => sum + (x.amount || 0), 0)
-  );
+  readonly totalAmount = computed(() => {
+    const done = this.completedStepIds();
+    return this.stepRows()
+      .filter(x => !done.has(x.step.id))
+      .reduce((sum, x) => sum + (x.amount || 0), 0);
+  });
+
+  readonly remainingStepsCount = computed(() => {
+    const done = this.completedStepIds();
+    return this.stepRows().filter(x => !done.has(x.step.id) && (x.amount || 0) > 0).length;
+  });
 
   constructor() {
     effect(() => {
@@ -139,8 +120,31 @@ export class RitualRunnerDialog {
         this.sourceAccountId.set(r.sourceAccountId ?? null);
         this.triggerAmount.set(r.defaultAmount ?? null);
         this.overrides.set({});
+        this.sourceOverrides.set({});
+        this.completedStepIds.set(new Set());
+        void this.loadFundingGuide();
       }
     });
+  }
+
+  async loadFundingGuide(): Promise<void> {
+    this.loadingGuide.set(true);
+    try {
+      const res = await firstValueFrom(this.api.get<MonthlyAccountFunding[]>('Rituals/funding-guide'));
+      if (res.isSuccess) this.fundingGuide.set(res.value ?? []);
+    } catch {
+      /* non-critical */
+    } finally {
+      this.loadingGuide.set(false);
+    }
+  }
+
+  accountName(id: number | null | undefined, fallback?: string | null): string {
+    if (id != null) {
+      const found = this.accountState.accounts().find(a => a.id === id);
+      if (found) return found.name;
+    }
+    return fallback || 'Default';
   }
 
   onTriggerChange(val: number | null): void {
@@ -152,15 +156,77 @@ export class RitualRunnerDialog {
     this.overrides.update(prev => ({ ...prev, [stepId]: val ?? 0 }));
   }
 
-  async execute(): Promise<void> {
+  updateRowSource(stepId: number, val: number | null): void {
+    this.sourceOverrides.update(prev => ({ ...prev, [stepId]: val }));
+  }
+
+  hasMatchingStep(accountId: number): boolean {
+    return this.stepRows().some(row => row.step.targetAccountId === accountId && !this.completedStepIds().has(row.step.id));
+  }
+
+  applyFundingToStep(acc: MonthlyAccountFunding, useShortfall = false): void {
+    const targetAmt = useShortfall ? acc.shortfall : acc.totalMonthlyNeeded;
+    const match = this.stepRows().find(row => row.step.targetAccountId === acc.accountId && !this.completedStepIds().has(row.step.id));
+    if (!match) return;
+    this.updateRowAmount(match.step.id, targetAmt);
+    this.notify.showSuccess(`Updated ${acc.accountName} step to ₹${targetAmt.toLocaleString('en-IN')}.`);
+  }
+
+  async executeStep(stepId: number): Promise<void> {
     const r = this.ritual();
-    if (!r) return;
-    this.running.set(true);
+    const row = this.stepRows().find(x => x.step.id === stepId);
+    if (!r || !row) return;
+    this.runningStepId.set(stepId);
     try {
-      const stepOverrides = this.stepRows().map(row => ({ stepId: row.step.id, amount: row.amount || 0 }));
       const res = await firstValueFrom(this.api.post<any>(`Rituals/${r.id}/execute`, {
         sourceAccountId: this.sourceAccountId(),
         triggerAmount: this.triggerAmount(),
+        stepIds: [stepId],
+        stepOverrides: [{
+          stepId: row.step.id,
+          sourceAccountId: row.sourceAccountId,
+          amount: row.amount || 0
+        }]
+      }));
+      if (res.isSuccess) {
+        this.completedStepIds.update(prev => {
+          const next = new Set(prev);
+          next.add(stepId);
+          return next;
+        });
+        this.notify.showSuccess(`Transferred ₹${res.value.totalMoved} for ${row.step.description || row.step.targetAccountName || 'step'}.`);
+        await Promise.all([this.accountState.refresh(), this.loadFundingGuide()]);
+        this.executed.emit();
+      } else {
+        this.notify.showError(res.error?.description || 'Could not execute transfer.');
+      }
+    } catch (err: any) {
+      this.notify.showError(err?.message || 'Could not execute transfer.');
+    } finally {
+      this.runningStepId.set(null);
+    }
+  }
+
+  async execute(): Promise<void> {
+    const r = this.ritual();
+    if (!r) return;
+    const done = this.completedStepIds();
+    const pendingRows = this.stepRows().filter(row => !done.has(row.step.id));
+    if (pendingRows.length === 0) {
+      this.closed.emit();
+      return;
+    }
+    this.running.set(true);
+    try {
+      const stepOverrides = pendingRows.map(row => ({
+        stepId: row.step.id,
+        sourceAccountId: row.sourceAccountId,
+        amount: row.amount || 0
+      }));
+      const res = await firstValueFrom(this.api.post<any>(`Rituals/${r.id}/execute`, {
+        sourceAccountId: this.sourceAccountId(),
+        triggerAmount: this.triggerAmount(),
+        stepIds: pendingRows.map(row => row.step.id),
         stepOverrides
       }));
       if (res.isSuccess) {

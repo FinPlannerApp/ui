@@ -1,0 +1,153 @@
+<p-dialog [header]="'Run Ritual — ' + (ritual()?.name ?? '')" [visible]="ritual() !== null"
+          (visibleChange)="!$event && closed.emit()" [modal]="true" [style]="{ width: '95vw', maxWidth: '46rem' }" appendTo="body">
+  @if (ritual(); as r) {
+    <div class="flex flex-col gap-4">
+      @if (r.description) {
+        <p class="text-xs text-[var(--text-muted)] m-0">{{ r.description }}</p>
+      }
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-main">Default Source Account</label>
+          <p-select [options]="sourceAccounts()" optionLabel="label" optionValue="value"
+                    [ngModel]="sourceAccountId()" (ngModelChange)="sourceAccountId.set($event)"
+                    [filter]="true" filterBy="label" placeholder="Select source account" appendTo="body" class="w-full" styleClass="w-full" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-main">Salary / Trigger Amount (₹)</label>
+          <p-inputnumber [ngModel]="triggerAmount()" (ngModelChange)="onTriggerChange($event)"
+                         mode="currency" currency="INR" locale="en-IN" [min]="0"
+                         class="w-full" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+      </div>
+
+      <!-- Monthly SIP & Obligation Funding Guide -->
+      <div class="rounded-xl border border-cyan-500/25 bg-cyan-500/5 overflow-hidden">
+        <button type="button" (click)="showGuide.set(!showGuide())"
+                class="w-full px-3.5 py-2.5 flex items-center justify-between text-left bg-transparent border-0 cursor-pointer text-main">
+          <div class="flex items-center gap-2 text-xs font-bold text-cyan-300">
+            <i class="pi pi-compass"></i>
+            <span>Monthly SIP &amp; Obligation Funding Guide</span>
+            @if (fundingGuide().length > 0) {
+              <span class="px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-[10px]">{{ fundingGuide().length }} account(s)</span>
+            }
+          </div>
+          <i class="pi text-xs text-cyan-300" [class.pi-chevron-up]="showGuide()" [class.pi-chevron-down]="!showGuide()"></i>
+        </button>
+        @if (showGuide()) {
+          <div class="px-3.5 pb-3 flex flex-col gap-2.5 border-t border-cyan-500/15 pt-2.5">
+            @if (loadingGuide()) {
+              <div class="text-xs text-[var(--text-muted)]">Calculating monthly SIP &amp; loan funding needs...</div>
+            } @else if (fundingGuide().length === 0) {
+              <div class="text-xs text-[var(--text-muted)]">No active SIPs, Loan EMIs, or obligations found.</div>
+            } @else {
+              @for (acc of fundingGuide(); track acc.accountId) {
+                <div class="p-2.5 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-main">Send to {{ acc.accountName }}</span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[var(--text-muted)]">Need <b class="text-main">{{ acc.totalMonthlyNeeded | currency:'INR':'symbol':'1.0-0' }}/mo</b></span>
+                      <span class="text-[var(--text-muted)]">· Bal {{ acc.currentBalance | currency:'INR':'symbol':'1.0-0' }}</span>
+                      @if (acc.shortfall > 0) {
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold text-[11px]">
+                          Shortfall {{ acc.shortfall | currency:'INR':'symbol':'1.0-0' }}
+                        </span>
+                      } @else {
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold text-[11px]">Covered</span>
+                      }
+                      @if (hasMatchingStep(acc.accountId)) {
+                        <button type="button" (click)="applyFundingToStep(acc, acc.shortfall > 0)"
+                                class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/30 text-cyan-200 font-semibold text-[11px] cursor-pointer">
+                          {{ acc.shortfall > 0 ? 'Use Shortfall' : 'Use Needed' }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-1 pl-2 border-l border-cyan-500/30">
+                    @for (item of acc.items; track $index) {
+                      <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <div class="min-w-0 truncate text-[var(--text-muted)]">
+                          <span class="font-semibold text-cyan-300">[{{ item.kind }}]</span>
+                          <span class="text-main ml-1">{{ item.name }}</span>
+                          <span class="ml-1">({{ item.frequencyLabel }})</span>
+                          @if (item.destinationDetail) {
+                            <span class="ml-1 text-amber-300/90">· {{ item.destinationDetail }}</span>
+                          }
+                        </div>
+                        <div class="shrink-0 font-semibold text-main">
+                          {{ item.monthlyEquivalent | currency:'INR':'symbol':'1.0-0' }}/mo
+                          @if (item.perOccurrenceAmount !== item.monthlyEquivalent) {
+                            <span class="text-[10px] text-[var(--text-muted)] font-normal">({{ item.perOccurrenceAmount | currency:'INR':'symbol':'1.0-0' }} ea)</span>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Actions to Execute</div>
+        @for (row of stepRows(); track row.step.id) {
+          <div class="p-3 rounded-xl bg-white/5 border border-[var(--glass-border)] flex flex-col gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-main flex items-center gap-2">
+                  <i class="pi pi-arrow-right-arrow-left text-emerald-400"></i>
+                  @if (row.step.description) {
+                    <span class="truncate text-amber-300">{{ row.step.description }}</span>
+                  } @else {
+                    <span class="truncate">
+                      {{ accountName(row.sourceAccountId, row.step.sourceAccountName || r.sourceAccountName) + ' → ' + (row.step.targetAccountName || 'Account') }}
+                    </span>
+                  }
+                </div>
+                @if (row.step.description) {
+                  <div class="text-[11px] text-[var(--text-muted)] pl-6">
+                    {{ accountName(row.sourceAccountId, row.step.sourceAccountName || r.sourceAccountName) + ' → ' + (row.step.targetAccountName || 'Account') }}
+                  </div>
+                }
+              </div>
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                <p-select [options]="sourceAccounts()" optionLabel="label" optionValue="value"
+                          [ngModel]="row.sourceAccountId" (ngModelChange)="updateRowSource(row.step.id, $event)"
+                          [filter]="true" filterBy="label" [showClear]="true" placeholder="From account"
+                          appendTo="body" styleClass="w-full sm:w-44" />
+                <p-inputnumber [ngModel]="row.amount" (ngModelChange)="updateRowAmount(row.step.id, $event)"
+                               [disabled]="completedStepIds().has(row.step.id)"
+                               mode="currency" currency="INR" locale="en-IN" [min]="0"
+                               class="w-full sm:w-36" styleClass="w-full sm:w-36" inputStyleClass="w-full" />
+                @if (completedStepIds().has(row.step.id)) {
+                  <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center gap-1 shrink-0">
+                    <i class="pi pi-check"></i> Done
+                  </span>
+                } @else {
+                  <p-button icon="pi pi-send" label="Send" size="small" [outlined]="true"
+                            [loading]="runningStepId() === row.step.id" [disabled]="running()"
+                            pTooltip="Transfer just this step now"
+                            (onClick)="executeStep(row.step.id)"></p-button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs">
+        <span class="font-semibold text-emerald-300">
+          {{ completedStepIds().size > 0 ? 'Remaining Distribution' : 'Total Distribution' }}
+        </span>
+        <span class="text-base font-extrabold text-emerald-300">{{ totalAmount() | currency:'INR':'symbol':'1.0-2' }}</span>
+      </div>
+    </div>
+  }
+  <ng-template pTemplate="footer">
+    <p-button label="Close" severity="secondary" [text]="true" (onClick)="closed.emit()"></p-button>
+    <p-button [label]="completedStepIds().size > 0 ? 'Execute Remaining' : 'Execute Ritual'" icon="pi pi-bolt"
+              [loading]="running()" [disabled]="remainingStepsCount() === 0" (onClick)="execute()"></p-button>
+  </ng-template>
+</p-dialog>
