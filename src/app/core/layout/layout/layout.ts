@@ -99,6 +99,7 @@ export class Layout {
         items: [
           { label: 'Budgets', icon: 'pi pi-chart-pie', routerLink: '/app/budgets', command: () => { this.sidebarVisible = false; } },
           { label: 'Goals', icon: 'pi pi-flag-fill', routerLink: '/app/goals', command: () => { this.sidebarVisible = false; } },
+          { label: 'Money Rituals', icon: 'pi pi-bolt', routerLink: '/app/rituals', command: () => { this.sidebarVisible = false; } },
         ],
       },
       {

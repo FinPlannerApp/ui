@@ -40,6 +40,29 @@
   </div>
 </div>
 
+<!-- Money Rituals Quick-Launch Strip -->
+<div class="mb-4 glass-card p-3 sm:p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-2.5 min-w-0">
+    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
+      <i class="pi pi-bolt text-amber-300 text-sm"></i>
+    </div>
+    <div class="min-w-0">
+      <div class="text-xs sm:text-sm font-extrabold text-main">Money Rituals</div>
+      <div class="text-[11px] text-muted truncate">
+        {{ rituals().length ? '1-click payday distribution for obligations, MF SIPs & savings buckets' : 'Set up your Salary Day Ritual to distribute income in 1 click' }}
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    @for (r of rituals(); track r.id) {
+      <p-button [label]="r.name" icon="pi pi-bolt" size="small" severity="warn" (onClick)="activeRitual.set(r)"></p-button>
+    }
+    <a routerLink="/app/rituals" class="no-underline">
+      <p-button [label]="rituals().length ? 'Manage Rituals' : 'Create Salary Ritual'" icon="pi pi-sliders-h" size="small" severity="secondary" [outlined]="true"></p-button>
+    </a>
+  </div>
+</div>
+
 @if (isLoading()) {
 
 } @else if (state.error() && !summary()) {
@@ -859,4 +882,6 @@
     }
   }
 </p-drawer>
+
+<app-ritual-runner-dialog [ritual]="activeRitual()" (closed)="activeRitual.set(null)" (executed)="state.refresh(); loadRituals()" />
 </div>

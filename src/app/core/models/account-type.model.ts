@@ -29,6 +29,7 @@ export interface CreditCardDetails {
     last4?: string | null;
     expiryMonth?: number | null;
     expiryYear?: number | null;
+    rewardPointValueRupees?: number;
     creditLimit?: number | null;
     minimumDueAmount?: number | null;
     dueDate?: string | null;
@@ -52,6 +53,7 @@ export interface LoanDetails {
     nextEmiDueDate?: string | null;
     startDate?: string | null;
     designatedPayingAccountId?: number | null;
+    autoDeduct?: boolean;
     interestType?: LoanInterestType | null;
     prepaymentChargePercent?: number | null;
     foreclosureChargePercent?: number | null;

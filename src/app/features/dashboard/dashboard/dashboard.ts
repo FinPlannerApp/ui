@@ -11,6 +11,9 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { CompactInrPipe } from '../../../shared/pipes/compact-inr.pipe';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
 import { BreadcrumbService } from '../../../core/layout/breadcrumb.service';
+import { GenericApi } from '../../../core/services/generic-api';
+import { MoneyRitual, RitualRunnerDialog } from '../../rituals/ritual-runner-dialog';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -26,15 +29,19 @@ import { BreadcrumbService } from '../../../core/layout/breadcrumb.service';
     UpcomingObligationsWidget,
     OverdueSuggestions,
     StatCard,
-    CompactInrPipe
+    CompactInrPipe,
+    RitualRunnerDialog
   ],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Dashboard implements OnInit {
   public state = inject(DashboardState);
+  private api = inject(GenericApi);
   private cdr = inject(ChangeDetectorRef);
   readonly Math = Math;
+  rituals = signal<MoneyRitual[]>([]);
+  activeRitual = signal<MoneyRitual | null>(null);
 
   // Dashboard version state (persisted in localStorage, default: modern)
   dashboardVersion = signal<'modern' | 'classic'>(
@@ -184,7 +191,18 @@ export class Dashboard implements OnInit {
   ngOnInit() {
     this.setupSpendingChartOptions();
     this.setupModernChartOptions();
+    void this.loadRituals();
     this.cdr.markForCheck();
+  }
+
+  async loadRituals(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.get<MoneyRitual[]>('Rituals'));
+      if (res.isSuccess) {
+        this.rituals.set(res.value ?? []);
+        this.cdr.markForCheck();
+      }
+    } catch { /* non-critical */ }
   }
 
   setupModernChartOptions(): void {

@@ -227,6 +227,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/investments/investments').then(m => m.Investments)
       },
       {
+        path: 'rituals',
+        loadComponent: () => import('./features/rituals/rituals-page').then(m => m.RitualsPage)
+      },
+      {
         path: 'obligations',
         loadComponent: () => import('./features/obligations/obligations').then(m => m.Obligations)
       },

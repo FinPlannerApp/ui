@@ -44,9 +44,14 @@ interface LoanHistory {
             <div>
               <span class="font-extrabold text-sm sm:text-base text-amber-200 block">Loan Overview</span>
               @if (account().loanDetails; as details) {
-                <span class="text-[11px] text-[var(--text-muted)]">
-                  {{ details.interestType === LoanInterestType.FlatRate ? 'Flat-rate' : 'Reducing balance' }}
-                  @if (details.tenureMonths) { · {{ ym(details.tenureMonths) }} tenure }
+                <span class="text-[11px] text-[var(--text-muted)] flex items-center gap-2 flex-wrap">
+                  <span>{{ details.interestType === LoanInterestType.FlatRate ? 'Flat-rate' : 'Reducing balance' }}@if (details.tenureMonths) { · {{ ym(details.tenureMonths) }} tenure }</span>
+                  @if (details.designatedPayingAccountId) {
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
+                          [ngClass]="details.autoDeduct !== false ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-white/5 text-[var(--text-muted)] border border-white/10'">
+                      {{ details.autoDeduct !== false ? 'Auto-Pay EMI' : 'Manual EMI' }}
+                    </span>
+                  }
                 </span>
               }
             </div>

@@ -179,12 +179,18 @@
       </app-form-field>
     </div>
     <div class="col-span-12">
-      <app-form-field label="Designated Paying Account (for shortfall warnings)" inputId="designatedPayingAccountId">
+      <app-form-field label="Designated Paying Account (for auto-deduct & shortfall warnings)" inputId="designatedPayingAccountId">
         <p-select id="designatedPayingAccountId" [options]="payingAccountOptions()"
           formControlName="designatedPayingAccountId" optionLabel="label" optionValue="value" [filter]="true"
           filterBy="label" [showClear]="true" placeholder="Select account (optional)" appendTo="body"
           class="w-full"></p-select>
       </app-form-field>
+    </div>
+    <div class="col-span-12 flex items-center gap-2">
+      <p-checkbox inputId="loanAutoDeduct" formControlName="autoDeduct" [binary]="true"></p-checkbox>
+      <label for="loanAutoDeduct" class="text-xs font-semibold text-main cursor-pointer">
+        Auto-deduct EMI on due date from Designated Paying Account
+      </label>
     </div>
   </div>
   }

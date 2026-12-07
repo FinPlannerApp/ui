@@ -120,6 +120,7 @@ export class AccountForm {
       nextEmiDueDate: [null],
       loanStartDate: [null],
       designatedPayingAccountId: [null],
+      autoDeduct: [true],
       loanInterestType: [LoanInterestType.ReducingBalance],
       prepaymentChargePercent: [null],
       foreclosureChargePercent: [null],
@@ -240,6 +241,7 @@ export class AccountForm {
           nextEmiDueDate: fromDateOnlyString(item.loanDetails.nextEmiDueDate),
           loanStartDate: fromDateOnlyString(item.loanDetails.startDate),
           designatedPayingAccountId: item.loanDetails.designatedPayingAccountId ?? null,
+          autoDeduct: item.loanDetails.autoDeduct ?? true,
           loanInterestType: item.loanDetails.interestType ?? LoanInterestType.ReducingBalance,
           prepaymentChargePercent: item.loanDetails.prepaymentChargePercent ?? null,
           foreclosureChargePercent: item.loanDetails.foreclosureChargePercent ?? null
@@ -365,6 +367,7 @@ export class AccountForm {
         nextEmiDueDate: toDateOnlyString(raw.nextEmiDueDate),
         startDate: toDateOnlyString(raw.loanStartDate),
         designatedPayingAccountId: raw.designatedPayingAccountId,
+        autoDeduct: !!raw.autoDeduct,
         interestType: raw.loanInterestType ?? LoanInterestType.ReducingBalance,
         prepaymentChargePercent: raw.prepaymentChargePercent ?? null,
         foreclosureChargePercent: raw.foreclosureChargePercent ?? null
