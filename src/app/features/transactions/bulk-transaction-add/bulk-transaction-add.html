@@ -749,3 +749,38 @@
         <p-button label="Review Spreadsheet" icon="pi pi-check" (onClick)="showImportSummary.set(false)" styleClass="w-full text-xs font-extrabold rounded-2xl py-2.5"></p-button>
     </ng-template>
 </p-dialog>
+
+<!-- Confirm Save & Suspicious / Duplicate Rows Dialog -->
+<p-dialog header="Confirm Save" [(visible)]="saveConfirmOpen" [modal]="true" [style]="{ width: '32rem', maxWidth: '95vw' }" appendTo="body">
+    <div class="flex flex-col gap-3 text-sm">
+        <p class="m-0 text-main leading-relaxed">
+            Save <strong>{{ saveConfirmCount() }}</strong> transaction{{ saveConfirmCount() === 1 ? '' : 's' }}?
+            They are applied together: if any row fails, none are saved.
+        </p>
+
+        @if (saveWarnings().length > 0) {
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-amber-300">
+                    <i class="pi pi-exclamation-triangle"></i>
+                    <span>{{ saveWarnings().length }} row(s) look suspicious (duplicates / future dates):</span>
+                </div>
+                <div class="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
+                    @for (w of saveWarnings(); track w.rowNum) {
+                        <div class="p-2.5 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-0.5 text-xs">
+                            <div class="flex items-center justify-between gap-2 font-bold text-main">
+                                <span class="truncate">Row {{ w.rowNum }} · {{ w.description }}</span>
+                                <span class="shrink-0 text-amber-300">{{ w.amount | currency:'INR':'symbol':'1.0-2' }}@if (w.date) { · {{ w.date }} }</span>
+                            </div>
+                            <div class="text-[11px] text-[var(--text-muted)]">{{ w.message }}</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <ng-template pTemplate="footer">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="saveConfirmOpen.set(false)"></p-button>
+        <p-button [label]="saveWarnings().length > 0 ? 'Save anyway' : 'Yes, Save'" icon="pi pi-check"
+                  (onClick)="saveConfirmOpen.set(false); saveAll()"></p-button>
+    </ng-template>
+</p-dialog>

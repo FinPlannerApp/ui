@@ -9,6 +9,7 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { Account } from '../account';
 import { LoanInterestType } from '../../../core/models/account-type.model';
 import { emi, flatRateEmi, loanProgress, payoff, yearsMonths } from '../../../core/utils/debt-math';
+import { Attachments } from '../../../shared/components/attachments/attachments';
 
 interface LoanHistoryItem {
   id: number;
@@ -31,7 +32,7 @@ interface LoanHistory {
 @Component({
   selector: 'app-loan-ledger-overview',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PaginatorModule, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, RouterLink, PaginatorModule, Attachments, ...sharedPrimeModules],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-4">
@@ -45,7 +46,7 @@ interface LoanHistory {
               <span class="font-extrabold text-sm sm:text-base text-amber-200 block">Loan Overview</span>
               @if (account().loanDetails; as details) {
                 <span class="text-[11px] text-[var(--text-muted)] flex items-center gap-2 flex-wrap">
-                  <span>{{ details.interestType === LoanInterestType.FlatRate ? 'Flat-rate' : 'Reducing balance' }}@if (details.tenureMonths) { · {{ ym(details.tenureMonths) }} tenure }</span>
+                  <span>{{ details.interestType === LoanInterestType.FlatRate ? 'Flat-rate' : 'Reducing balance' }}@if (details.tenureMonths) { · {{ ym(details.tenureMonths) }} tenure }@if (details.maskedAccountNumber) { · A/c {{ details.maskedAccountNumber }} }</span>
                   @if (details.designatedPayingAccountId) {
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
                           [ngClass]="details.autoDeduct !== false ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-white/5 text-[var(--text-muted)] border border-white/10'">
@@ -124,6 +125,9 @@ interface LoanHistory {
             </div>
           }
         }
+        <div class="pt-2 border-t border-amber-500/20">
+          <app-attachments entityType="Loan" [entityId]="account().id" [lazy]="true" [folder]="['Loans', account().name]"></app-attachments>
+        </div>
       </div>
 
       @if (showWhatIf()) {

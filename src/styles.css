@@ -527,12 +527,16 @@
   color: #ffffff !important;
 }
 
-.p-toast-icon-close {
-  color: rgba(255, 255, 255, 0.8) !important;
+.p-toast-icon-close,
+.p-toast-close-button {
+  color: rgba(255, 255, 255, 0.85) !important;
+  flex-shrink: 0 !important;
+  margin-left: 0.25rem !important;
   transition: color 0.2s ease !important;
 }
 
-.p-toast-icon-close:hover {
+.p-toast-icon-close:hover,
+.p-toast-close-button:hover {
   color: #ffffff !important;
 }
 

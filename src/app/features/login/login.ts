@@ -34,8 +34,9 @@ export class Login {
 
   loginForm: FormGroup;
   isSubmitting: boolean = false;
-  /** True after the API asked for the emailed code that confirms a new device. */
+  /** True after the API asked for the emailed code or passcode/TOTP that confirms a new device. */
   awaitingDeviceCode: boolean = false;
+  awaitingPasscodeMode: boolean = false;
 
   constructor() {
     this.loginForm = this.fb.group({
@@ -95,13 +96,14 @@ export class Login {
         } else {
           const code = response.error?.code;
 
-          // A new device: the API emailed a code. Show the code field and let the user resubmit.
-          if (code === 'Auth.DeviceVerificationRequired') {
+          // A new device: the API asked for a Passcode/TOTP or emailed code.
+          if (code === 'Auth.DevicePasscodeRequired' || code === 'Auth.DeviceVerificationRequired') {
             this.awaitingDeviceCode = true;
+            this.awaitingPasscodeMode = code === 'Auth.DevicePasscodeRequired';
             this.loginForm.get('deviceVerificationCode')?.reset('');
             this.notificationService.showInfo(
-              response.error?.description || 'We emailed a verification code to confirm this new device.',
-              'Check Your Email');
+              response.error?.description || 'Verify this new device to continue.',
+              this.awaitingPasscodeMode ? 'Passcode / TOTP Required' : 'Check Your Email');
             this.cdr.markForCheck();
             return;
           }
@@ -109,6 +111,7 @@ export class Login {
           // Too many wrong codes: start over so a fresh code gets sent.
           if (code === 'Auth.TooManyAttempts') {
             this.awaitingDeviceCode = false;
+            this.awaitingPasscodeMode = false;
             this.loginForm.get('deviceVerificationCode')?.reset('');
           }
 
@@ -129,6 +132,7 @@ export class Login {
   /** Back out of the code step (wrong account, or the code never arrived). */
   cancelDeviceCode(): void {
     this.awaitingDeviceCode = false;
+    this.awaitingPasscodeMode = false;
     this.loginForm.get('deviceVerificationCode')?.reset('');
     this.cdr.markForCheck();
   }

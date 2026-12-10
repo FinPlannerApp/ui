@@ -24,6 +24,11 @@ import { DebitCard } from '../../../core/models/account-type.model';
             @if (account().accountCategoryName) {
               <span class="block text-xs text-muted truncate">{{ account().accountCategoryName }}</span>
             }
+            @if (account().investmentDetails?.maskedAccountNumber; as invNum) {
+              <span class="inline-block text-[10px] font-medium px-1.5 py-0.5 mt-0.5 rounded bg-white/5 border border-[var(--surface-border)] text-muted">
+                {{ invNum }}
+              </span>
+            }
           </div>
           <p-button icon="pi pi-cog" [text]="true" [rounded]="true" size="small" styleClass="shrink-0"
             [pTooltip]="'Settings for ' + account().name" [attr.aria-label]="'Settings for ' + account().name" (onClick)="settings.emit()"></p-button>

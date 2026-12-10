@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Account } from '../../features/accounts/account';
 import { GenericApi } from '../services/generic-api';
+import { StepUpService } from '../services/step-up.service';
 import { firstValueFrom } from 'rxjs';
 import { UpsertAccountRequest } from '../models/api-contracts';
 
@@ -9,6 +10,7 @@ import { UpsertAccountRequest } from '../models/api-contracts';
 })
 export class AccountState {
     private api = inject(GenericApi);
+    private stepUp = inject(StepUpService);
     private endpoint = 'Accounts';
 
     // State Signals
@@ -83,7 +85,10 @@ export class AccountState {
     async deleteAccount(accountId: number): Promise<void> {
         this._isLoading.set(true);
         try {
-            const response = await firstValueFrom(this.api.delete<boolean>(this.endpoint, accountId));
+            const response = await this.stepUp.postSensitive<boolean>(`${this.endpoint}/delete`, { id: accountId });
+            if (!response) {
+                throw new Error('Account deletion cancelled.');
+            }
             if (!response.isSuccess) {
                 throw new Error(response.error?.description || 'Failed to delete account');
             }

@@ -21,7 +21,7 @@ const emptyPassbook = (): EpfPassbook => ({ employeeEpf: null, employerEpf: null
 
 interface Holding {
   epfPassbook?: EpfPassbook | null;
-  accountId: number; name: string; kind: number; symbol?: string | null; accountNumber?: string | null; notes?: string | null;
+  accountId: number; name: string; kind: number; symbol?: string | null; accountNumber?: string | null; hasAccountNumber?: boolean; notes?: string | null;
   netInvested: number; currentValue: number | null; valuedOn: string | null; isStale: boolean;
   gain: number; gainPercent: number | null; xirrPercent: number | null; monthlySip: number;
   units?: number | null; autoValuation?: boolean; lastPrice?: number | null; lastPriceDate?: string | null; lastPriceError?: string | null;
@@ -68,11 +68,11 @@ export class Investments {
   add = { name: '', kind: 0, investedSoFar: 0 as number | null, currentValue: null as number | null, symbol: '', accountNumber: '', units: null as number | null, auto: false, epfPassbook: emptyPassbook() };
   // valuation dialog
   valOpen = false;
-  val = { accountId: 0, name: '', kind: 0, currentValue: null as number | null, valuedOn: new Date().toISOString().slice(0, 10), notes: '', symbol: '', accountNumber: '', units: null as number | null, auto: false, epfPassbook: emptyPassbook() };
+  val = { accountId: 0, name: '', kind: 0, currentValue: null as number | null, valuedOn: new Date().toISOString().slice(0, 10), notes: '', symbol: '', accountNumber: '', hasAccountNumber: false, units: null as number | null, auto: false, epfPassbook: emptyPassbook() };
   // bulk valuation dialog
   bulkOpen = false;
   bulkDate = new Date().toISOString().slice(0, 10);
-  bulkRows: { accountId: number; name: string; kind: number; auto: boolean; currentValue: number | null; units: number | null; accountNumber: string; notes: string }[] = [];
+  bulkRows: { accountId: number; name: string; kind: number; auto: boolean; currentValue: number | null; units: number | null; accountNumber: string; hasAccountNumber: boolean; notes: string }[] = [];
   refreshing = signal(false);
 
   // withdrawal dialog
@@ -111,7 +111,7 @@ export class Investments {
 
   openAdd() { this.add = { name: '', kind: 0, investedSoFar: 0, currentValue: null, symbol: '', accountNumber: '', units: null, auto: false, epfPassbook: emptyPassbook() }; this.addOpen = true; }
   openVal(h: Holding) {
-    this.val = { accountId: h.accountId, name: h.name, kind: h.kind, currentValue: h.autoValuation ? null : (h.currentValue ?? (h.kind === EPF_KIND ? null : h.netInvested)), valuedOn: h.kind === EPF_KIND && h.valuedOn ? h.valuedOn.slice(0, 10) : this.today, notes: h.notes ?? '', symbol: h.symbol ?? '', accountNumber: h.accountNumber ?? '', units: h.units ?? null, auto: !!h.autoValuation, epfPassbook: { ...emptyPassbook(), ...h.epfPassbook } };
+    this.val = { accountId: h.accountId, name: h.name, kind: h.kind, currentValue: h.autoValuation ? null : (h.currentValue ?? (h.kind === EPF_KIND ? null : h.netInvested)), valuedOn: h.kind === EPF_KIND && h.valuedOn ? h.valuedOn.slice(0, 10) : this.today, notes: h.notes ?? '', symbol: h.symbol ?? '', accountNumber: h.accountNumber ?? '', hasAccountNumber: !!(h.hasAccountNumber || h.accountNumber), units: h.units ?? null, auto: !!h.autoValuation, epfPassbook: { ...emptyPassbook(), ...h.epfPassbook } };
     this.valOpen = true;
   }
   openBulkVal() {
@@ -125,6 +125,7 @@ export class Investments {
       currentValue: h.currentValue ?? h.netInvested,
       units: h.units ?? null,
       accountNumber: h.accountNumber ?? '',
+      hasAccountNumber: !!(h.hasAccountNumber || h.accountNumber),
       notes: h.notes ?? '',
     }));
     this.bulkOpen = true;
@@ -201,7 +202,7 @@ export class Investments {
     this.saving.set(true);
     this.api.post<boolean>('Accounts/investment-valuation', {
       accountId: this.val.accountId, kind: this.val.kind, currentValue: this.val.auto ? null : this.val.currentValue, valuedOn: this.val.valuedOn,
-      notes: this.val.notes, symbol: this.val.symbol, accountNumber: this.val.accountNumber, units: this.val.units, autoValuation: this.val.auto,
+      notes: this.val.notes, symbol: this.val.symbol, accountNumber: this.val.hasAccountNumber ? null : this.val.accountNumber, units: this.val.units, autoValuation: this.val.auto,
       epfPassbook: this.val.kind === EPF_KIND ? this.val.epfPassbook : null,
     }).subscribe({
       next: r => {
@@ -222,7 +223,7 @@ export class Investments {
       units: r.units,
       autoValuation: r.auto,
       valuedOn: this.bulkDate,
-      accountNumber: r.accountNumber,
+      accountNumber: r.hasAccountNumber ? null : r.accountNumber,
       notes: r.notes,
     }));
     this.api.post<number>('Accounts/investments-bulk-valuation', { items }).subscribe({

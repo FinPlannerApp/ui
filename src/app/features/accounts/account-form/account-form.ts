@@ -6,6 +6,8 @@ import { AccountCategory, Category } from '../../categories/category';
 import { firstValueFrom } from 'rxjs';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { ValidationService } from '../../../core/services/validation.service';
+import { GenericApi } from '../../../core/services/generic-api';
+import { StepUpService } from '../../../core/services/step-up.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { FormField } from '../../../shared/components/form-field/form-field';
 import { AccountState } from '../../../core/state/account-state.service';
@@ -46,6 +48,8 @@ export class AccountForm {
   private categoryService = inject(Category);
   public validationService = inject(ValidationService);
   private accountState = inject(AccountState);
+  private api = inject(GenericApi);
+  private stepUp = inject(StepUpService);
   private notificationService = inject(NotificationService);
   private dialogService = inject(DialogService);
 
@@ -54,6 +58,28 @@ export class AccountForm {
   currentFilter = signal<string>('');
   isSubmitting = signal<boolean>(false);
   isEditMode = false;
+  editingAccountId = signal<number | null>(null);
+  existingMaskedNumber = signal<string | null>(null);
+  editingAccountNumber = signal<boolean>(true);
+  revealingNumber = signal<boolean>(false);
+
+  readonly investmentKindOptions = [
+    { label: 'Mutual fund', value: 0 },
+    { label: 'Stock', value: 1 },
+    { label: 'Fixed deposit', value: 2 },
+    { label: 'Recurring deposit', value: 3 },
+    { label: 'PPF', value: 4 },
+    { label: 'EPF', value: 5 },
+    { label: 'Gold', value: 6 },
+    { label: 'Other', value: 7 },
+    { label: 'NPS', value: 8 },
+    { label: 'Bond / SGB', value: 9 },
+    { label: 'ETF', value: 10 },
+    { label: 'Real estate', value: 11 },
+    { label: 'Crypto', value: 12 },
+    { label: 'Post office scheme', value: 13 },
+    { label: 'APY (Atal Pension Yojana)', value: 14 }
+  ];
 
   // THE ACTUAL FIX: a real signal, updated explicitly whenever the
   // category selection changes (see the valueChanges subscription in the
@@ -124,6 +150,12 @@ export class AccountForm {
       loanInterestType: [LoanInterestType.ReducingBalance],
       prepaymentChargePercent: [null],
       foreclosureChargePercent: [null],
+      loanAccountNumber: [null, Validators.maxLength(80)],
+
+      // Investment fields
+      investmentKind: [0],
+      investmentSymbol: [null, Validators.maxLength(64)],
+      investmentAccountNumber: [null, Validators.maxLength(80)],
 
       // Bank fields
       bankInterestRate: [null],
@@ -203,6 +235,7 @@ export class AccountForm {
     if (data && data.itemToEdit) {
       this.isEditMode = true;
       const item = data.itemToEdit;
+      this.editingAccountId.set(item.id ?? null);
       const category = this.accountCategories().find(c => c.name === item.accountCategoryName);
       this.accountForm.patchValue({
         ...item,
@@ -244,8 +277,20 @@ export class AccountForm {
           autoDeduct: item.loanDetails.autoDeduct ?? true,
           loanInterestType: item.loanDetails.interestType ?? LoanInterestType.ReducingBalance,
           prepaymentChargePercent: item.loanDetails.prepaymentChargePercent ?? null,
-          foreclosureChargePercent: item.loanDetails.foreclosureChargePercent ?? null
+          foreclosureChargePercent: item.loanDetails.foreclosureChargePercent ?? null,
+          loanAccountNumber: null
         });
+        this.existingMaskedNumber.set(item.loanDetails.maskedAccountNumber ?? null);
+        this.editingAccountNumber.set(!item.loanDetails.hasAccountNumber);
+      }
+      if (item.investmentDetails) {
+        this.accountForm.patchValue({
+          investmentKind: item.investmentDetails.kind ?? 0,
+          investmentSymbol: item.investmentDetails.symbol ?? null,
+          investmentAccountNumber: null
+        });
+        this.existingMaskedNumber.set(item.investmentDetails.maskedAccountNumber ?? null);
+        this.editingAccountNumber.set(!item.investmentDetails.hasAccountNumber);
       }
       if (item.bankAccountDetails) {
         this.accountForm.patchValue({
@@ -341,6 +386,32 @@ export class AccountForm {
     });
   }
 
+  async revealAndEditAccountNumber(): Promise<void> {
+    const id = this.editingAccountId();
+    if (!id) {
+      this.editingAccountNumber.set(true);
+      return;
+    }
+    this.revealingNumber.set(true);
+    try {
+      const res = await this.stepUp.getSensitive(`Accounts/${id}/account-number`);
+      if (!res) return; // cancelled
+      if (res.isSuccess) {
+        const type = this.selectedAccountType();
+        if (type === AccountType.Loan) {
+          this.accountForm.patchValue({ loanAccountNumber: res.value ?? '' });
+        } else if (type === AccountType.Investment) {
+          this.accountForm.patchValue({ investmentAccountNumber: res.value ?? '' });
+        }
+        this.editingAccountNumber.set(true);
+      } else {
+        this.notificationService.showError(res.error?.description || 'Could not retrieve account number.');
+      }
+    } finally {
+      this.revealingNumber.set(false);
+    }
+  }
+
   private buildDetailsPayload(): any {
     const type = this.selectedAccountType();
     const raw = this.accountForm.getRawValue();
@@ -370,7 +441,13 @@ export class AccountForm {
         autoDeduct: !!raw.autoDeduct,
         interestType: raw.loanInterestType ?? LoanInterestType.ReducingBalance,
         prepaymentChargePercent: raw.prepaymentChargePercent ?? null,
-        foreclosureChargePercent: raw.foreclosureChargePercent ?? null
+        foreclosureChargePercent: raw.foreclosureChargePercent ?? null,
+        accountNumber: this.editingAccountNumber() ? (raw.loanAccountNumber?.trim() ?? '') : null
+      } : null,
+      investmentDetails: type === AccountType.Investment ? {
+        kind: raw.investmentKind ?? 0,
+        symbol: raw.investmentSymbol?.trim() || null,
+        accountNumber: this.editingAccountNumber() ? (raw.investmentAccountNumber?.trim() ?? '') : null
       } : null,
       bankAccountDetails: type === AccountType.Bank ? {
         interestRate: raw.bankInterestRate,

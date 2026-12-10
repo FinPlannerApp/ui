@@ -10,6 +10,7 @@ import { GenericApi } from '../../../core/services/generic-api';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeEngine } from '../../../core/services/theme';
 import { Auth, SessionDto } from '../../../core/services/auth';
+import { StepUpService, SecurityStatus } from '../../../core/services/step-up.service';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 
@@ -53,6 +54,7 @@ export class Settings implements OnInit {
   readonly monthStartDays = Array.from({ length: 28 }, (_, i) => ({ label: i === 0 ? '1 (calendar month)' : String(i + 1), value: i + 1 }));
   private userSettings = inject(UserSettingsService);
   private dashboardState = inject(DashboardState);
+  private stepUp = inject(StepUpService);
 
   // Preference signals
   emailAlerts = signal(true);
@@ -94,6 +96,128 @@ export class Settings implements OnInit {
     void this.loadProfile();
     this.loadPreferences();
     void this.loadSessions();
+    void this.loadSecurityStatus();
+  }
+
+  // --- Security Passcode & TOTP ---
+  securityStatus = signal<SecurityStatus>({ hasPasscode: false, twoFactorEnabled: false });
+  securityBusy = signal(false);
+  passcodeCurrentPwd = signal('');
+  newPasscode = signal('');
+  totpSecret = signal<string | null>(null);
+  totpUri = signal<string | null>(null);
+  totpVerifyCode = signal('');
+  totpDisablePwd = signal('');
+
+  async loadSecurityStatus(): Promise<void> {
+    if (!this.isBrowser) return;
+    this.securityStatus.set(await this.stepUp.getStatus(true));
+  }
+
+  async savePasscode(): Promise<void> {
+    const code = this.newPasscode().trim();
+    const pwd = this.passcodeCurrentPwd();
+    if (!/^\d{4,8}$/.test(code)) {
+      this.notificationService.showError('Passcode must be 4 to 8 digits.');
+      return;
+    }
+    if (!pwd) {
+      this.notificationService.showError('Enter your current password.');
+      return;
+    }
+    this.securityBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<boolean>('Auth/passcode', { currentPassword: pwd, passcode: code }));
+      if (res.isSuccess) {
+        this.notificationService.showSuccess('Security passcode saved.');
+        this.newPasscode.set('');
+        this.passcodeCurrentPwd.set('');
+        this.stepUp.clearToken();
+        await this.loadSecurityStatus();
+      } else {
+        this.notificationService.showError(res.error?.description || 'Could not save passcode.');
+      }
+    } finally {
+      this.securityBusy.set(false);
+    }
+  }
+
+  async removePasscode(): Promise<void> {
+    const pwd = this.passcodeCurrentPwd();
+    if (!pwd) {
+      this.notificationService.showError('Enter your current password to remove passcode.');
+      return;
+    }
+    this.securityBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<boolean>('Auth/passcode/remove', { currentPassword: pwd }));
+      if (res.isSuccess) {
+        this.notificationService.showSuccess('Security passcode removed.');
+        this.passcodeCurrentPwd.set('');
+        this.stepUp.clearToken();
+        await this.loadSecurityStatus();
+      } else {
+        this.notificationService.showError(res.error?.description || 'Could not remove passcode.');
+      }
+    } finally {
+      this.securityBusy.set(false);
+    }
+  }
+
+  async startTotpSetup(): Promise<void> {
+    this.securityBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ secretKey: string; otpAuthUri: string }>('Auth/totp/setup', {}));
+      if (res.isSuccess && res.value) {
+        this.totpSecret.set(res.value.secretKey);
+        this.totpUri.set(res.value.otpAuthUri);
+      }
+    } finally {
+      this.securityBusy.set(false);
+    }
+  }
+
+  async enableTotp(): Promise<void> {
+    const code = this.totpVerifyCode().trim();
+    if (!code) return;
+    this.securityBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<boolean>('Auth/totp/enable', { code }));
+      if (res.isSuccess) {
+        this.notificationService.showSuccess('Authenticator (TOTP) enabled.');
+        this.totpSecret.set(null);
+        this.totpUri.set(null);
+        this.totpVerifyCode.set('');
+        this.stepUp.clearToken();
+        await this.loadSecurityStatus();
+      } else {
+        this.notificationService.showError(res.error?.description || 'Invalid authenticator code.');
+      }
+    } finally {
+      this.securityBusy.set(false);
+    }
+  }
+
+  async disableTotp(): Promise<void> {
+    const pwd = this.totpDisablePwd();
+    if (!pwd) {
+      this.notificationService.showError('Enter your current password to disable TOTP.');
+      return;
+    }
+    this.securityBusy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<boolean>('Auth/totp/disable', { currentPassword: pwd }));
+      if (res.isSuccess) {
+        this.notificationService.showSuccess('Authenticator (TOTP) disabled.');
+        this.totpDisablePwd.set('');
+        this.stepUp.clearToken();
+        await this.loadSecurityStatus();
+      } else {
+        this.notificationService.showError(res.error?.description || 'Could not disable TOTP.');
+      }
+    } finally {
+      this.securityBusy.set(false);
+    }
   }
 
   // --- Signed-in devices ---

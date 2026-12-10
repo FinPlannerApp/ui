@@ -410,9 +410,38 @@
             <p class="m-0 mt-2 text-xs text-[var(--text-muted)] whitespace-pre-line border-l-2 border-[var(--glass-border)] pl-2.5">{{ expense.notes }}</p>
           }
 
-          <!-- Receipt -->
-          <div class="mt-2 flex items-center gap-3 flex-wrap">
-            @if (receiptSrc(expense.receiptUrl); as src) {
+          @if (parseItemizedBill($any(expense).itemizedBillJson); as bill) {
+            <div class="mt-2">
+              <button type="button" (click)="toggleItemizedPreview(expense.id)"
+                      class="text-[11px] font-bold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 rounded-lg px-2 py-1 cursor-pointer inline-flex items-center gap-1.5">
+                <i class="pi pi-receipt text-[10px]"></i>
+                <span>{{ expandedItemizedIds().has(expense.id) ? 'Hide itemised bill' : 'View itemised bill (' + bill.items.length + ' items)' }}</span>
+              </button>
+              @if (expandedItemizedIds().has(expense.id)) {
+                <div class="mt-1.5 p-2.5 rounded-xl bg-white/5 border border-[var(--glass-border)] flex flex-col gap-1 text-[11px]">
+                  @for (it of bill.items; track $index) {
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-main truncate">{{ it.name || 'Item' }} <span class="text-[var(--text-muted)]">({{ memberNamesForIds(it.memberIds) }})</span></span>
+                      <strong class="text-main shrink-0">{{ it.price | currency:currencyCode() }}</strong>
+                    </div>
+                  }
+                  @if (bill.taxValue) {
+                    <div class="flex justify-between text-[var(--text-muted)]"><span>Tax</span><span>{{ bill.taxValue }}{{ bill.taxMode === 'percent' ? '%' : '' }}</span></div>
+                  }
+                  @if (bill.tipValue) {
+                    <div class="flex justify-between text-[var(--text-muted)]"><span>Tip</span><span>{{ bill.tipValue }}{{ bill.tipMode === 'percent' ? '%' : '' }}</span></div>
+                  }
+                  @if (bill.discountValue) {
+                    <div class="flex justify-between text-emerald-300"><span>Discount</span><span>-{{ bill.discountValue }}{{ bill.discountMode === 'percent' ? '%' : '' }}</span></div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Legacy Receipt (if any) + Cloud Attachments -->
+          @if (receiptSrc(expense.receiptUrl); as src) {
+            <div class="mt-2 flex items-center gap-3 flex-wrap">
               <a [href]="src" target="_blank" rel="noopener">
                 <img [src]="src" alt="Receipt for {{ expense.description }}" loading="lazy"
                   class="h-20 w-auto rounded-lg border border-[var(--glass-border)] object-cover" />
@@ -421,19 +450,8 @@
                 <p-button label="Remove" icon="pi pi-trash" [text]="true" severity="danger" size="small"
                   (onClick)="removeReceipt(expense)"></p-button>
               }
-            }
-            @if (!isGroupClosed()) {
-              <label class="text-xs font-bold text-[var(--primary-color,#3b82f6)] cursor-pointer flex items-center gap-1.5">
-                @if (uploadingReceiptId() === expense.id) {
-                  <i class="pi pi-spin pi-spinner"></i> Uploading…
-                } @else {
-                  <i class="pi pi-camera"></i> {{ expense.receiptUrl ? 'Replace receipt' : 'Attach receipt' }}
-                }
-                <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden"
-                  (change)="onReceiptSelected(expense, $event)" />
-              </label>
-            }
-          </div>
+            </div>
+          }
           <div class="mt-2"><app-attachments entityType="SplitExpense" [entityId]="expense.id" [readonly]="isGroupClosed()" [lazy]="true" [folder]="['Split receipts', group()?.name ?? 'Group']"></app-attachments></div>
         </div>
         }

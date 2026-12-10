@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { GenericApi, PaginatedResult } from '../../core/services/generic-api';
-import { AccountType, CreditCardDetails, LoanDetails, BankAccountDetails, DebitCard } from '../../core/models/account-type.model';
+import { AccountType, CreditCardDetails, LoanDetails, BankAccountDetails, InvestmentDetails, DebitCard } from '../../core/models/account-type.model';
 
 export enum CashRole {
   Auto = 0,
@@ -23,6 +23,7 @@ export interface Account {
   creditCardDetails?: CreditCardDetails | null;
   loanDetails?: LoanDetails | null;
   bankAccountDetails?: BankAccountDetails | null;
+  investmentDetails?: InvestmentDetails | null;
   debitCards?: DebitCard[];
 }
 
@@ -62,7 +63,7 @@ export class Account {
       map(response => response.value)
     );
   }
-} 
+}
 
 export function isBankAccount(account: Account): boolean {
   if (account.accountType != null) return account.accountType === AccountType.Bank;

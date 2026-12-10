@@ -17,10 +17,11 @@ import { PwaUpdateService } from './core/services/pwa-update.service';
 import { MessageService } from 'primeng/api';
 
 import { DiagramViewerModalComponent } from './shared/components/diagram-viewer-modal/diagram-viewer-modal.component';
+import { StepUpDialog } from './shared/components/step-up-dialog/step-up-dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastModule, DialogModule, ButtonModule, ProgressBarModule, ConfirmDialogModule, DiagramViewerModalComponent, GlobalLoader],
+  imports: [RouterOutlet, ToastModule, DialogModule, ButtonModule, ProgressBarModule, ConfirmDialogModule, DiagramViewerModalComponent, GlobalLoader, StepUpDialog],
   templateUrl: './app.html',
 })
 export class App {

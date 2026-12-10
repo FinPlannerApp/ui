@@ -86,6 +86,9 @@ export class BulkTransactionAdd {
     showImportSummary = signal(false);
     isChecking = signal(false);
     importSummaryData = signal({ total: 0, valid: 0, invalid: 0 });
+    saveConfirmOpen = signal(false);
+    saveConfirmCount = signal(0);
+    saveWarnings = signal<{ rowNum: number; description: string; amount: number; date: string; message: string }[]>([]);
 
     /** Defaults from Transaction settings (loaded once). */
     private defaults: { accountId?: number | null; categoryId?: number | null } = {};
@@ -559,17 +562,18 @@ export class BulkTransactionAdd {
                     this.messageService.add({ severity: 'error', summary: 'Fix before saving', detail: `${errors.length} row(s) would fail. Nothing was saved. Hover the red icon on each row for the reason.`, life: 8000 });
                     return;
                 }
-                const warnText = warnings.length
-                    ? `\n\n${warnings.length} row(s) look suspicious (duplicates / future dates). First: ${warnings[0].message}`
-                    : '';
-                this.confirmationService.confirm({
-                    message: `Save ${rowsToCheck.length} transactions? They are applied together: if any row fails, none are saved.${warnText}`,
-                    header: 'Confirm Save',
-                    icon: 'pi pi-exclamation-triangle',
-                    acceptLabel: warnings.length ? 'Save anyway' : 'Yes, Save',
-                    rejectLabel: 'Cancel',
-                    accept: () => { this.saveAll(); }
-                });
+                this.saveConfirmCount.set(rowsToCheck.length);
+                this.saveWarnings.set(warnings.map(w => {
+                    const row = rowsToCheck[w.index];
+                    return {
+                        rowNum: w.index + 1,
+                        description: row?.description || '(No description)',
+                        amount: row?.amount ?? 0,
+                        date: row?.date ? new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '',
+                        message: w.message
+                    };
+                }));
+                this.saveConfirmOpen.set(true);
             },
             error: (err: any) => {
                 this.isChecking.set(false);

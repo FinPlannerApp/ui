@@ -899,6 +899,8 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
 
   // ── Itemised bill (items shared by some people, tax, tip and discount shared by what each ordered) ──
   showItemize = signal(false);
+  expItemizedBillJson = signal<string | null>(null);
+  expandedItemizedIds = signal<Set<number>>(new Set());
   billItems = signal<BillItem[]>([]);
   billTaxMode = signal<ExtraMode>('percent');
   billTaxValue = signal<number | null>(null);
@@ -928,11 +930,55 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
   }
 
   openItemize(): void {
+    const saved = this.expItemizedBillJson();
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+          this.billItems.set(parsed.items);
+          this.billTaxMode.set(parsed.taxMode ?? 'percent');
+          this.billTaxValue.set(parsed.taxValue ?? null);
+          this.billTipMode.set(parsed.tipMode ?? 'percent');
+          this.billTipValue.set(parsed.tipValue ?? null);
+          this.billDiscountMode.set(parsed.discountMode ?? 'percent');
+          this.billDiscountValue.set(parsed.discountValue ?? null);
+          this.showItemize.set(true);
+          return;
+        }
+      } catch { /* fall through to blank */ }
+    }
     this.billItems.set([this.blankBillItem(), this.blankBillItem()]);
+    this.billTaxMode.set('percent');
     this.billTaxValue.set(null);
+    this.billTipMode.set('percent');
     this.billTipValue.set(null);
+    this.billDiscountMode.set('percent');
     this.billDiscountValue.set(null);
     this.showItemize.set(true);
+  }
+
+  parseItemizedBill(json?: string | null): { items: BillItem[]; taxMode: ExtraMode; taxValue: number | null; tipMode: ExtraMode; tipValue: number | null; discountMode: ExtraMode; discountValue: number | null } | null {
+    if (!json) return null;
+    try {
+      const p = JSON.parse(json);
+      return Array.isArray(p?.items) ? p : null;
+    } catch {
+      return null;
+    }
+  }
+
+  toggleItemizedPreview(expenseId: number): void {
+    this.expandedItemizedIds.update(prev => {
+      const next = new Set(prev);
+      if (next.has(expenseId)) next.delete(expenseId);
+      else next.add(expenseId);
+      return next;
+    });
+  }
+
+  memberNamesForIds(ids: number[]): string {
+    const map = new Map((this.group()?.members ?? []).map(m => [m.id, m.name]));
+    return ids.map(id => map.get(id)).filter(Boolean).join(', ');
   }
 
   addBillItem(): void {
@@ -972,6 +1018,16 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
     if (this.splitPayment() && this.expPayers().length === 1) {
       this.updatePayerRow(0, { amount: r.total });
     }
+
+    this.expItemizedBillJson.set(JSON.stringify({
+      items: this.billItems().filter(i => (i.price ?? 0) > 0 || i.name.trim()),
+      taxMode: this.billTaxMode(),
+      taxValue: this.billTaxValue(),
+      tipMode: this.billTipMode(),
+      tipValue: this.billTipValue(),
+      discountMode: this.billDiscountMode(),
+      discountValue: this.billDiscountValue()
+    }));
 
     const lines = this.billItems().filter(i => (i.price ?? 0) > 0)
       .map(i => `${i.name.trim() || 'Item'} ${this.sym()}${(i.price ?? 0).toFixed(2)}`);
@@ -1411,6 +1467,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
       this.expExactAmounts.set({});
       this.expPercentages.set({});
       this.expShares.set({});
+      this.expItemizedBillJson.set(null);
       this.splitCustomised.set(false);
       this.redistributeEqually();
       this.notificationService.showSuccess('Restored your unfinished expense from earlier.');
@@ -1426,6 +1483,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
       this.expExactAmounts.set({});
       this.expPercentages.set({});
       this.expShares.set({});
+      this.expItemizedBillJson.set(null);
       this.splitCustomised.set(false);
       this.splitPayment.set(false);
       this.expPayers.set([{ memberId: null, amount: null }]);
@@ -1439,6 +1497,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
     this.expAmount.set(expense.amount);
     this.expCategory.set(expense.category ?? 'General');
     this.expNotes.set(expense.notes ?? '');
+    this.expItemizedBillJson.set((expense as any).itemizedBillJson ?? null);
     this.expDate.set(fromDateOnlyString(expense.date) ?? new Date(expense.date));
     this.expSplitType.set(expense.splitType);
     this.expParticipantIds.set(new Set(expense.participants.map(p => p.memberId)));
@@ -1623,6 +1682,7 @@ export class SplitGroupDetail implements OnInit, OnDestroy {
         date: toDateOnlyString(this.expDate())!,
         category: this.expCategory(),
         notes: this.expNotes().trim() || null,
+        itemizedBillJson: this.expItemizedBillJson(),
         splitType: type,
         payers,
         participants

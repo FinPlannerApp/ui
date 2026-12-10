@@ -186,6 +186,20 @@
           class="w-full"></p-select>
       </app-form-field>
     </div>
+    <div class="col-span-12">
+      <app-form-field label="Loan Account Number (optional · masked in lists)" inputId="loanAccountNumber">
+        @if (!editingAccountNumber() && existingMaskedNumber()) {
+          <div class="flex items-center gap-2">
+            <input pInputText [value]="existingMaskedNumber()" [disabled]="true" class="w-full" />
+            <p-button type="button" label="Reveal / Edit" icon="pi pi-eye" size="small" [outlined]="true"
+                      [loading]="revealingNumber()" (onClick)="revealAndEditAccountNumber()"></p-button>
+          </div>
+        } @else {
+          <input id="loanAccountNumber" type="text" pInputText formControlName="loanAccountNumber" maxlength="80"
+                 placeholder="Enter loan account / reference number" autocomplete="off" class="w-full" />
+        }
+      </app-form-field>
+    </div>
     <div class="col-span-12 flex items-center gap-2">
       <p-checkbox inputId="loanAutoDeduct" formControlName="autoDeduct" [binary]="true"></p-checkbox>
       <label for="loanAutoDeduct" class="text-xs font-semibold text-main cursor-pointer">
@@ -295,6 +309,38 @@
           </div>
         }
       </div>
+    </div>
+  </div>
+  }
+
+  <!-- Investment fields -->
+  @if (selectedAccountType() === AccountType.Investment) {
+  <div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Investment Kind" inputId="investmentKind">
+        <p-select id="investmentKind" [options]="investmentKindOptions" formControlName="investmentKind"
+          optionLabel="label" optionValue="value" appendTo="body" class="w-full"></p-select>
+      </app-form-field>
+    </div>
+    <div class="col-span-12 md:col-span-6">
+      <app-form-field label="Scheme Code / Ticker (optional)" inputId="investmentSymbol">
+        <input id="investmentSymbol" type="text" pInputText formControlName="investmentSymbol" maxlength="64"
+               placeholder="e.g. 120716 or RELIANCE.NS" autocomplete="off" class="w-full" />
+      </app-form-field>
+    </div>
+    <div class="col-span-12">
+      <app-form-field label="Folio / UAN / PRAN / Account No. (optional · editable here only)" inputId="investmentAccountNumber">
+        @if (!editingAccountNumber() && existingMaskedNumber()) {
+          <div class="flex items-center gap-2">
+            <input pInputText [value]="existingMaskedNumber()" [disabled]="true" class="w-full" />
+            <p-button type="button" label="Reveal / Edit" icon="pi pi-eye" size="small" [outlined]="true"
+                      [loading]="revealingNumber()" (onClick)="revealAndEditAccountNumber()"></p-button>
+          </div>
+        } @else {
+          <input id="investmentAccountNumber" type="text" pInputText formControlName="investmentAccountNumber" maxlength="80"
+                 placeholder="Enter Folio / UAN / PRAN / Account No." autocomplete="off" class="w-full" />
+        }
+      </app-form-field>
     </div>
   </div>
   }

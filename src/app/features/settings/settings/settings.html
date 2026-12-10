@@ -297,6 +297,72 @@
               </div>
             </div>
 
+            <!-- Security Passcode & Authenticator (TOTP) Card -->
+            <div class="md:col-span-2 p-5 rounded-3xl glass-card border border-white/10 flex flex-col gap-4 shadow-xl">
+              <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <i class="pi pi-shield text-cyan-400 text-base"></i>
+                  <span class="font-extrabold text-sm text-main">Passcode &amp; Authenticator (Step-Up Lock)</span>
+                </div>
+                <div class="flex items-center gap-2 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full font-bold"
+                        [ngClass]="securityStatus().hasPasscode ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-white/5 text-muted border border-white/10'">
+                    {{ securityStatus().hasPasscode ? 'Passcode Active' : 'No Passcode' }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full font-bold"
+                        [ngClass]="securityStatus().twoFactorEnabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-white/5 text-muted border border-white/10'">
+                    {{ securityStatus().twoFactorEnabled ? 'TOTP Active' : 'TOTP Off' }}
+                  </span>
+                </div>
+              </div>
+
+              <p class="text-xs text-muted leading-relaxed m-0">
+                Keep daily navigation effortless while protecting sensitive details. When enabled, revealing full Folio, UAN, Loan, or Policy numbers requires your 4–8 digit Passcode or Authenticator code (stays unlocked for 5 minutes).
+              </p>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Passcode -->
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-2.5">
+                  <div class="text-xs font-extrabold text-main">Security Passcode (4–8 digits)</div>
+                  <input pInputText type="password" [ngModel]="passcodeCurrentPwd()" (ngModelChange)="passcodeCurrentPwd.set($event)"
+                         placeholder="Current account password" class="w-full" autocomplete="current-password" />
+                  <input pInputText type="password" [ngModel]="newPasscode()" (ngModelChange)="newPasscode.set($event)"
+                         maxlength="8" placeholder="New 4–8 digit passcode" class="w-full" autocomplete="off" />
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p-button [label]="securityStatus().hasPasscode ? 'Update Passcode' : 'Set Passcode'" icon="pi pi-lock" size="small"
+                              [loading]="securityBusy()" (onClick)="savePasscode()"></p-button>
+                    @if (securityStatus().hasPasscode) {
+                      <p-button label="Remove" severity="danger" [text]="true" size="small"
+                                [loading]="securityBusy()" (onClick)="removePasscode()"></p-button>
+                    }
+                  </div>
+                </div>
+
+                <!-- TOTP -->
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-2.5">
+                  <div class="text-xs font-extrabold text-main">Authenticator App (TOTP)</div>
+                  @if (securityStatus().twoFactorEnabled) {
+                    <p class="text-[11px] text-emerald-300 m-0">Authenticator app is active for step-up unlocks.</p>
+                    <input pInputText type="password" [ngModel]="totpDisablePwd()" (ngModelChange)="totpDisablePwd.set($event)"
+                           placeholder="Current password to disable" class="w-full" autocomplete="current-password" />
+                    <p-button label="Disable TOTP" severity="danger" [outlined]="true" size="small"
+                              [loading]="securityBusy()" (onClick)="disableTotp()"></p-button>
+                  } @else if (totpSecret()) {
+                    <div class="text-[11px] text-muted">Add this key to Google/Microsoft Authenticator:</div>
+                    <div class="p-2 rounded-lg bg-black/30 border border-white/10 font-mono text-xs text-amber-300 select-all break-all">{{ totpSecret() }}</div>
+                    <input pInputText [ngModel]="totpVerifyCode()" (ngModelChange)="totpVerifyCode.set($event)"
+                           maxlength="6" placeholder="Enter 6-digit code to verify" class="w-full" autocomplete="off" />
+                    <p-button label="Verify & Enable TOTP" icon="pi pi-check" size="small"
+                              [loading]="securityBusy()" (onClick)="enableTotp()"></p-button>
+                  } @else {
+                    <p class="text-[11px] text-muted m-0">Use an authenticator app (Google Authenticator, Authy, 1Password) for 6-digit step-up codes.</p>
+                    <p-button label="Set Up Authenticator" icon="pi pi-qrcode" size="small" [outlined]="true"
+                              [loading]="securityBusy()" (onClick)="startTotpSetup()"></p-button>
+                  }
+                </div>
+              </div>
+            </div>
+
             <!-- Signed-in Devices Card -->
             <div class="md:col-span-2 p-5 rounded-3xl glass-card border border-white/10 flex flex-col gap-4 shadow-xl">
               <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3 flex-wrap">

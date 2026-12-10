@@ -63,14 +63,18 @@
       <!-- New-device verification code (only shown when the API asks for it) -->
       @if (awaitingDeviceCode) {
       <div class="flex flex-col gap-2">
-        <label for="deviceCode" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">Verification Code</label>
+        <label for="deviceCode" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">
+          {{ awaitingPasscodeMode ? 'Passcode or Authenticator Code' : 'Verification Code' }}
+        </label>
         <p-iconfield styleClass="w-full">
           <p-inputicon styleClass="pi pi-shield text-muted text-base"></p-inputicon>
-          <input id="deviceCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pInputText
-            formControlName="deviceVerificationCode" placeholder="6-digit code" class="w-full text-base sm:text-lg" />
+          <input id="deviceCode" [type]="awaitingPasscodeMode ? 'password' : 'text'" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pInputText
+            formControlName="deviceVerificationCode" [placeholder]="awaitingPasscodeMode ? 'Passcode or 6-digit TOTP' : '6-digit code'" class="w-full text-base sm:text-lg" />
         </p-iconfield>
         <small class="text-xs text-muted">
-          This looks like a new device, so we emailed you a code. It is valid for 10 minutes.
+          {{ awaitingPasscodeMode
+            ? 'New device detected. Enter your Security Passcode or 6-digit Authenticator code.'
+            : 'This looks like a new device, so we emailed you a code. It is valid for 10 minutes.' }}
           <a href="javascript:void(0)" (click)="cancelDeviceCode()"
             class="text-emerald-400 font-semibold no-underline hover:text-emerald-300">Cancel</a>
         </small>

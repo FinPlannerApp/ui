@@ -57,6 +57,17 @@ export interface LoanDetails {
     interestType?: LoanInterestType | null;
     prepaymentChargePercent?: number | null;
     foreclosureChargePercent?: number | null;
+    accountNumber?: string | null;
+    maskedAccountNumber?: string | null;
+    hasAccountNumber?: boolean;
+}
+
+export interface InvestmentDetails {
+    kind: number;
+    symbol?: string | null;
+    accountNumber?: string | null;
+    maskedAccountNumber?: string | null;
+    hasAccountNumber?: boolean;
 }
 
 export interface BankAccountDetails {
