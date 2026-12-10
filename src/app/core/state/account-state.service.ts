@@ -20,6 +20,7 @@ export class AccountState {
     // Readonly Public Signals
     public accounts = this._accounts.asReadonly();
     public isLoading = this._isLoading.asReadonly();
+    private inflightLoad: Promise<void> | null = null;
 
     // Computed
     public totalBalance = computed(() => this._accounts().reduce((sum, acc) => sum + acc.balance, 0));
@@ -33,15 +34,20 @@ export class AccountState {
      */
     async loadAccounts(force: boolean = false): Promise<void> {
         if (!force && this._accounts().length > 0) return;
-        this._isLoading.set(true);
-        try {
-            this._accounts.set(await this.api.searchAll<Account>(this.endpoint, 'name'));
+        if (!force && this.inflightLoad) return this.inflightLoad;
 
-        } catch (err) {
-            // Keep existing accounts state on error
-        } finally {
-            this._isLoading.set(false);
-        }
+        this.inflightLoad = (async () => {
+            this._isLoading.set(true);
+            try {
+                this._accounts.set(await this.api.searchAll<Account>(this.endpoint, 'name'));
+            } catch (err) {
+                // Keep existing accounts state on error
+            } finally {
+                this._isLoading.set(false);
+                this.inflightLoad = null;
+            }
+        })();
+        return this.inflightLoad;
     }
 
     /**

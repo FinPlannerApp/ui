@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { AccountState } from '../../../core/state/account-state.service';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { CategorySuggestionService } from '../../../core/services/category-suggestion.service';
 import { TransactionService } from '../../../features/transactions/transaction';
 import { Category } from '../../../features/categories/category';
 import { TransactionType } from '../../../core/models/transaction-type';
@@ -32,6 +33,10 @@ export class QuickAdd {
   private categoryService = inject(Category);
   private settings = inject(UserSettingsService);
   private notify = inject(NotificationService);
+  private categorySuggestion = inject(CategorySuggestionService);
+
+  categoryTouched = signal(false);
+  categoryAuto = signal(false);
 
   readonly TransactionType = TransactionType;
   amount = signal<number | null>(null);
@@ -95,6 +100,8 @@ export class QuickAdd {
   }
 
   onCategoryChange(id: number | null): void {
+    this.categoryTouched.set(id !== null);
+    this.categoryAuto.set(false);
     this.categoryId.set(id);
     const cat = this.categories().find(c => c.id === id);
     if (cat?.isTransferCategory) {
@@ -108,9 +115,23 @@ export class QuickAdd {
     }
   }
 
+  onDescriptionChange(val: string): void {
+    this.description.set(val);
+    if (!this.isTransfer() && !this.categoryTouched() && val.trim().length >= 2) {
+      const sug = this.categorySuggestion.suggest(val, this.amount() ?? 0, this.type(), this.categories());
+      if (sug.categoryId) {
+        this.categoryId.set(sug.categoryId);
+        this.categoryAuto.set(true);
+      }
+    }
+  }
+
   private async prepare(): Promise<void> {
     this.amount.set(null);
     this.description.set('');
+    this.categoryTouched.set(false);
+    this.categoryAuto.set(false);
+    void this.categorySuggestion.ensureLoaded();
     this.type.set(TransactionType.Expense);
     this.isTransfer.set(false);
     this.destinationAccountId.set(null);
@@ -158,11 +179,15 @@ export class QuickAdd {
         } as any));
       }
       try { localStorage.setItem(LAST_KEY, JSON.stringify({ accountId: this.accountId(), categoryId: this.categoryId() })); } catch { /* storage blocked */ }
+      this.categorySuggestion.invalidate();
       await this.accountState.refresh();
       this.notify.showSuccess(this.isTransfer() ? 'Transfer recorded.' : 'Transaction added.');
       if (again) {
         this.amount.set(null);
         this.description.set('');
+        this.categoryTouched.set(false);
+        this.categoryAuto.set(false);
+        void this.categorySuggestion.ensureLoaded(true);
       } else {
         this.svc.close();
       }

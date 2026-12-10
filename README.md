@@ -67,6 +67,11 @@ Copy `src/environments/environment.template.ts` to `environment.ts` and fill in 
 - In **Goals**, open **Goal Calculator** to estimate monthly savings and compare scenarios starting from a saved goal or a manual target.
 - The **Categories** sidebar group contains links to **Account Categories** and **Transaction Categories**.
 
+## Smart Auto-Categorization & Account Security
+
+- **Auto-Categorization**: `CategorySuggestionService` loads `/api/transactions/category-hints` and suggests categories & merchants as you type across **Single**, **Bulk** (including Excel import), and **Quick Add** without overwriting manual selections.
+- **Security Setup Prompt & DB-Synced Changelog**: Signed-in users without both a Security Passcode and Authenticator (TOTP) receive a non-intrusive setup dialog, and dismissed "What's new" release IDs are persisted in the database via `Auth/security-status`.
+
 ## Releasing
 
 Use Conventional Commits and preview the app version with `npm run release:dry`. The API repository owns release notes and database migrations. Push the API changes before the UI changes and follow the [release guide](https://github.com/FinPlannerApp/api/blob/main/docs/RELEASE_NOTES.md) for deployment checks.

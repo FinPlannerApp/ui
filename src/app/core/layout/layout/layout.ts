@@ -7,6 +7,7 @@ import { MenuItem } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { ChangelogService } from '../../services/changelog.service';
 import { WhatsNew } from '../../../shared/components/whats-new/whats-new';
+import { SecuritySetupPrompt } from '../../../shared/components/security-setup-prompt/security-setup-prompt';
 import { ThemeEngine } from '../../services/theme';
 import { BreadcrumbService } from '../breadcrumb.service';
 import { CommonModule } from '@angular/common';
@@ -21,7 +22,7 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, CommonModule, WhatsNew, TipTicker, QuickAdd, QuickFeedback, ...sharedPrimeModules],
+  imports: [RouterOutlet, CommonModule, WhatsNew, SecuritySetupPrompt, TipTicker, QuickAdd, QuickFeedback, ...sharedPrimeModules],
   templateUrl: './layout.html',
 })
 

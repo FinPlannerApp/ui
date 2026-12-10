@@ -7,6 +7,8 @@ import { ApiResult } from './generic-api';
 export interface SecurityStatus {
   hasPasscode: boolean;
   twoFactorEnabled: boolean;
+  lastSeenReleaseId?: number | null;
+  securityPromptDismissed?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -19,22 +21,49 @@ export class StepUpService {
   private pendingResolve: ((token: string | null) => void) | null = null;
 
   readonly dialogOpen = signal(false);
-  readonly status = signal<SecurityStatus>({ hasPasscode: false, twoFactorEnabled: false });
+  readonly status = signal<SecurityStatus>({ hasPasscode: false, twoFactorEnabled: false, lastSeenReleaseId: null, securityPromptDismissed: false });
   readonly verifying = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  private statusLoaded = false;
+  private inflightStatus: Promise<SecurityStatus> | null = null;
 
   async getStatus(force = false): Promise<SecurityStatus> {
-    if (!force && (this.status().hasPasscode || this.status().twoFactorEnabled)) {
+    if (!force && this.statusLoaded) {
       return this.status();
     }
-    try {
-      const res = await firstValueFrom(this.http.get<ApiResult<SecurityStatus>>(`${this.base}/Auth/security-status`));
-      if (res.isSuccess && res.value) {
-        this.status.set(res.value);
-        return res.value;
+    if (!force && this.inflightStatus) {
+      return this.inflightStatus;
+    }
+    this.inflightStatus = (async () => {
+      try {
+        const res = await firstValueFrom(this.http.get<ApiResult<SecurityStatus>>(`${this.base}/Auth/security-status`));
+        if (res.isSuccess && res.value) {
+          this.status.set(res.value);
+          this.statusLoaded = true;
+          return res.value;
+        }
+      } catch { /* fallback */ }
+      finally {
+        this.inflightStatus = null;
       }
-    } catch { /* fallback */ }
-    return this.status();
+      return this.status();
+    })();
+    return this.inflightStatus;
+  }
+
+  async markReleaseSeen(releaseId: number): Promise<void> {
+    if (releaseId <= 0) return;
+    this.status.update(s => ({ ...s, lastSeenReleaseId: Math.max(s.lastSeenReleaseId ?? 0, releaseId) }));
+    try {
+      await firstValueFrom(this.http.post<ApiResult<boolean>>(`${this.base}/Auth/seen-release`, { releaseId }));
+    } catch { /* best-effort DB sync */ }
+  }
+
+  async dismissSecurityPrompt(): Promise<void> {
+    this.status.update(s => ({ ...s, securityPromptDismissed: true }));
+    try {
+      await firstValueFrom(this.http.post<ApiResult<boolean>>(`${this.base}/Auth/security-prompt/dismiss`, {}));
+    } catch { /* best-effort DB sync */ }
   }
 
   clearToken(): void {

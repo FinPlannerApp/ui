@@ -17,6 +17,7 @@ import { toDateOnlyString } from '../../../core/utils/date-utils';
 import { Observable, firstValueFrom } from 'rxjs';
 import { GenericApi, PaginatedResult } from '../../../core/services/generic-api';
 import { UserSettingsService } from '../../../core/services/user-settings.service';
+import { CategorySuggestionService } from '../../../core/services/category-suggestion.service';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 
 interface BulkTransactionRow {
@@ -31,6 +32,8 @@ interface BulkTransactionRow {
     status: 'empty' | 'valid' | 'invalid' | 'saving' | 'error';
     errorMessage?: string;
     isDeleted: boolean;
+    categoryTouched?: boolean;
+    categoryAuto?: boolean;
 }
 
 /** A habitual entry (same description, amount, category and account, repeated) offered as a one-tap card. */
@@ -89,6 +92,8 @@ export class BulkTransactionAdd {
     saveConfirmOpen = signal(false);
     saveConfirmCount = signal(0);
     saveWarnings = signal<{ rowNum: number; description: string; amount: number; date: string; message: string }[]>([]);
+
+    private categorySuggestion = inject(CategorySuggestionService);
 
     /** Defaults from Transaction settings (loaded once). */
     private defaults: { accountId?: number | null; categoryId?: number | null } = {};
@@ -178,6 +183,7 @@ export class BulkTransactionAdd {
     }
 
     loadInitialData() {
+        void this.categorySuggestion.ensureLoaded();
         // Load active accounts
         this.apiService.search<any>('Accounts', { pageSize: 100 }).subscribe({
             next: (res) => {
@@ -371,8 +377,30 @@ export class BulkTransactionAdd {
         }
     }
 
+    onCategoryPicked(row: BulkTransactionRow): void {
+        row.categoryTouched = true;
+        row.categoryAuto = false;
+        this.onRowChange(row);
+    }
+
+    onCategoryCleared(row: BulkTransactionRow): void {
+        row.categoryTouched = false;
+        row.categoryAuto = false;
+        this.onRowChange(row);
+    }
+
     onRowChange(row: BulkTransactionRow) {
         this.resolveStringsToObject(row);
+        if (!row.categoryTouched && (!row.transactionCategoryId || row.categoryAuto) && row.description?.trim().length >= 2) {
+            const sug = this.categorySuggestion.suggest(row.description, row.amount ?? 0, row.type, this.categories());
+            if (sug.categoryId) {
+                const cat = this.categories().find(c => c.id === sug.categoryId);
+                if (cat) {
+                    row.transactionCategoryId = cat;
+                    row.categoryAuto = true;
+                }
+            }
+        }
         this.applyDefaults(row);
 
         // Auto-detect type if amount is negative
@@ -603,6 +631,7 @@ export class BulkTransactionAdd {
                 const { successfulCount, failedCount, failedTransactions, rolledBack } = res;
 
                 if (failedCount === 0) {
+                    this.categorySuggestion.invalidate();
                     this.messageService.add({ severity: 'success', summary: 'Saved', detail: `Successfully saved ${successfulCount} transactions.` });
                     this.router.navigate(['/app/dashboard']);
                 } else {
@@ -861,17 +890,23 @@ export class BulkTransactionAdd {
             let rowType = TransactionType.Expense;
             if (typeStr === 'income') rowType = TransactionType.Income;
 
+            const sug = (!categoryObj && !categoryStr && descStr.length >= 2)
+                ? this.categorySuggestion.suggest(descStr, isNaN(amountVal) ? 0 : amountVal, rowType, this.categories())
+                : null;
+            const autoCat = sug?.categoryId ? this.categories().find(c => c.id === sug.categoryId) : null;
+
             const newRow: BulkTransactionRow = {
                 index: startIndex++,
                 date: isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
                 accountId: accountObj || accountStr || null,
-                transactionCategoryId: categoryObj || categoryStr || null,
+                transactionCategoryId: categoryObj || categoryStr || autoCat || null,
                 destinationAccountId: destAccountObj || transferToStr || null,
                 description: descStr,
                 type: rowType,
                 amount: isNaN(amountVal) ? null : amountVal,
                 status: 'invalid', // default, re-evaluate below
-                isDeleted: false
+                isDeleted: false,
+                categoryAuto: !categoryObj && !categoryStr && !!autoCat
             };
 
             newRow.status = this.isValid(newRow) ? 'valid' : 'invalid';

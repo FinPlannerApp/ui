@@ -4,6 +4,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { GenericApi } from './generic-api';
+import { Auth } from './auth';
+import { StepUpService } from './step-up.service';
 
 export type ChangeType = 'new' | 'improved' | 'fixed';
 
@@ -51,6 +53,8 @@ const GROUPS: { type: ChangeType; label: string; icon: string }[] = [
 export class ChangelogService {
   private api = inject(GenericApi);
   private http = inject(HttpClient);
+  private auth = inject(Auth);
+  private stepUp = inject(StepUpService);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   /** What the window lists. */
@@ -67,8 +71,24 @@ export class ChangelogService {
   /** Opens the window by itself, once, when there are releases this person has not seen. */
   async showIfNew(): Promise<void> {
     if (!this.isBrowser || this.open()) return;
-    const seen = this.readSeen();
-    // First visit on this device: just the latest release. Otherwise everything newer than the last one seen.
+    const localSeen = this.readSeen();
+    let seen = localSeen;
+
+    if (this.auth.isLoggedIn()) {
+      const st = await this.stepUp.getStatus();
+      const dbSeen = st.lastSeenReleaseId ?? null;
+      if (dbSeen !== null) {
+        seen = Math.max(dbSeen, localSeen ?? 0);
+        if (localSeen !== null && localSeen > dbSeen) {
+          void this.stepUp.markReleaseSeen(localSeen);
+        }
+      } else if (localSeen !== null) {
+        // Migrate existing browser's seen id into DB once.
+        void this.stepUp.markReleaseSeen(localSeen);
+      }
+    }
+
+    // First visit: just the latest release. Otherwise everything newer than the last one seen.
     const releases = await this.fetchRecent(seen === null ? { count: 1 } : { afterId: seen, count: MAX_IN_WINDOW });
     if (releases.length === 0) return;
     this.shown.set(releases);
@@ -83,11 +103,16 @@ export class ChangelogService {
     this.open.set(true);
   }
 
-  /** Closing marks everything shown as seen. */
+  /** Closing marks everything shown as seen (in DB when signed in, plus local fallback). */
   dismiss(): void {
     this.open.set(false);
-    const newest = Math.max(this.readSeen() ?? 0, ...this.shown().map((r) => r.id));
-    if (newest > 0) this.writeSeen(newest);
+    const newest = Math.max(this.readSeen() ?? 0, this.stepUp.status().lastSeenReleaseId ?? 0, ...this.shown().map((r) => r.id));
+    if (newest > 0) {
+      this.writeSeen(newest);
+      if (this.auth.isLoggedIn()) {
+        void this.stepUp.markReleaseSeen(newest);
+      }
+    }
   }
 
   async loadRecent(count = 3): Promise<void> {

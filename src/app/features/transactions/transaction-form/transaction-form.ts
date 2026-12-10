@@ -15,6 +15,7 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { CommonModule } from '@angular/common';
 
 import { GenericApi } from '../../../core/services/generic-api';
+import { CategorySuggestionService } from '../../../core/services/category-suggestion.service';
 import { Attachments } from '../../../shared/components/attachments/attachments';
 import { MerchantService } from '../../merchants/merchant.service';
 import { Merchant } from '../../../core/models/merchant.model';
@@ -36,6 +37,9 @@ export class TransactionForm implements OnInit {
   private userSettings = inject(UserSettingsService);
   private accountState = inject(AccountState);
   private messageService = inject(MessageService);
+  private categorySuggestion = inject(CategorySuggestionService);
+  private categoryTouched = false;
+  suggestedCategorySource = signal<string | null>(null);
 
   transactionForm: FormGroup;
   transactionTypes: any[];
@@ -104,6 +108,7 @@ export class TransactionForm implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.categorySuggestion.ensureLoaded();
     await this.loadInitialData();
   }
 
@@ -145,6 +150,8 @@ export class TransactionForm implements OnInit {
 
   // --- THIS IS THE CORE TRANSFER LOGIC ---
   onCategoryChange(event: { value: number }): void {
+    this.categoryTouched = event.value !== null && event.value !== undefined;
+    this.suggestedCategorySource.set(null);
     this.selectedCategoryId.set(event.value ?? null);
     this.checkIfTransfer(event.value);
   }
@@ -214,8 +221,24 @@ export class TransactionForm implements OnInit {
 
   async onDescriptionChange(): Promise<void> {
     const desc = this.transactionForm.get('description')?.value;
+    if (!this.isEditMode() && !this.categoryTouched && !this.isTransfer() && desc?.trim().length >= 2) {
+      const v = this.transactionForm.getRawValue();
+      const sug = this.categorySuggestion.suggest(desc, v.amount || 0, v.type, this.categories());
+      if (sug.categoryId) {
+        this.transactionForm.patchValue({ transactionCategoryId: sug.categoryId });
+        this.selectedCategoryId.set(sug.categoryId);
+        this.checkIfTransfer(sug.categoryId);
+        this.suggestedCategorySource.set(sug.source);
+      }
+    }
+
     if (this.transactionForm.get('merchantId')?.value || !desc) {
       this.suggestedMerchantId.set(null);
+      return;
+    }
+    const localMerchant = this.categorySuggestion.suggestMerchant(desc);
+    if (localMerchant) {
+      this.suggestedMerchantId.set(localMerchant);
       return;
     }
     const match = await this.merchantService.suggest(desc);
@@ -230,14 +253,26 @@ export class TransactionForm implements OnInit {
     try {
       const res = await firstValueFrom(this.api.post<RuleMatch | null>('transaction-rules/match', { description: v.description, amount: v.amount || 0, type: v.type }));
       const m = res.isSuccess ? res.value : null;
-      if (!m) return;
-      if (!v.transactionCategoryId && m.transactionCategoryId) {
-        this.transactionForm.patchValue({ transactionCategoryId: m.transactionCategoryId });
-        this.selectedCategoryId.set(m.transactionCategoryId);
-        this.checkIfTransfer(m.transactionCategoryId);
+      if (m) {
+        if (!this.categoryTouched && m.transactionCategoryId) {
+          this.transactionForm.patchValue({ transactionCategoryId: m.transactionCategoryId });
+          this.selectedCategoryId.set(m.transactionCategoryId);
+          this.checkIfTransfer(m.transactionCategoryId);
+          this.suggestedCategorySource.set('rule');
+        }
+        if (!v.merchantId && m.merchantId) this.transactionForm.patchValue({ merchantId: m.merchantId });
+        if ((!v.tags || v.tags.length === 0) && m.tags.length) this.transactionForm.patchValue({ tags: m.tags });
+        if (m.transactionCategoryId) return;
       }
-      if (!v.merchantId && m.merchantId) this.transactionForm.patchValue({ merchantId: m.merchantId });
-      if ((!v.tags || v.tags.length === 0) && m.tags.length) this.transactionForm.patchValue({ tags: m.tags });
+      if (!this.categoryTouched && !this.isTransfer()) {
+        const sug = this.categorySuggestion.suggest(v.description, v.amount || 0, v.type, this.categories());
+        if (sug.categoryId) {
+          this.transactionForm.patchValue({ transactionCategoryId: sug.categoryId });
+          this.selectedCategoryId.set(sug.categoryId);
+          this.checkIfTransfer(sug.categoryId);
+          this.suggestedCategorySource.set(sug.source);
+        }
+      }
     } catch { /* rules are a convenience */ }
   }
 
@@ -297,6 +332,7 @@ export class TransactionForm implements OnInit {
         };
         await firstValueFrom(this.transactionService.upsertTransaction(this.currentAccountId, transactionData));
       }
+      this.categorySuggestion.invalidate();
       await this.accountState.refresh();
       this.ref.close(true); // Close the dialog and signal success
     } catch (err: any) {
