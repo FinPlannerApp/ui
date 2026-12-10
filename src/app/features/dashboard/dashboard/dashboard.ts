@@ -12,6 +12,7 @@ import { CompactInrPipe } from '../../../shared/pipes/compact-inr.pipe';
 import { StatCard } from '../../../shared/components/stat-card/stat-card';
 import { BreadcrumbService } from '../../../core/layout/breadcrumb.service';
 import { GenericApi } from '../../../core/services/generic-api';
+import { UserSettingsService } from '../../../core/services/user-settings.service';
 import { MoneyRitual, RitualRunnerDialog } from '../../rituals/ritual-runner-dialog';
 import { firstValueFrom } from 'rxjs';
 
@@ -38,10 +39,14 @@ import { firstValueFrom } from 'rxjs';
 export class Dashboard implements OnInit {
   public state = inject(DashboardState);
   private api = inject(GenericApi);
+  private userSettings = inject(UserSettingsService);
   private cdr = inject(ChangeDetectorRef);
   readonly Math = Math;
   rituals = signal<MoneyRitual[]>([]);
   activeRitual = signal<MoneyRitual | null>(null);
+  readonly hideBalancesSetting = signal<boolean | null>(null);
+  readonly balancesRevealed = signal(false);
+  readonly balancesHidden = computed(() => this.hideBalancesSetting() !== false && !this.balancesRevealed());
 
   // Dashboard version state (persisted in localStorage, default: modern)
   dashboardVersion = signal<'modern' | 'classic'>(
@@ -192,6 +197,9 @@ export class Dashboard implements OnInit {
     this.setupSpendingChartOptions();
     this.setupModernChartOptions();
     void this.loadRituals();
+    void this.userSettings.getAccounts()
+      .then(settings => this.hideBalancesSetting.set(settings.hideBalances === true))
+      .catch(() => this.hideBalancesSetting.set(false));
     this.cdr.markForCheck();
   }
 

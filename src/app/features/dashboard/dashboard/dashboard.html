@@ -30,6 +30,11 @@
 
     <!-- Action Buttons -->
     <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
+      @if (hideBalancesSetting()) {
+        <p-button [label]="balancesHidden() ? 'Show balances' : 'Hide balances'"
+          [icon]="balancesHidden() ? 'pi pi-eye' : 'pi pi-eye-slash'"
+          [outlined]="true" (onClick)="balancesRevealed.set(!balancesRevealed())"></p-button>
+      }
       <p-button label="Bulk Add" icon="pi pi-table" routerLink="/app/bulk-transaction-add" severity="success"
         styleClass="flex-1 sm:flex-initial w-full sm:w-auto whitespace-nowrap rounded-xl py-2 text-xs sm:text-sm font-bold justify-center text-center"></p-button>
       <p-button label="Import Statement" icon="pi pi-upload" routerLink="/app/statement-import" [outlined]="true"
@@ -99,19 +104,19 @@
       </div>
       <div class="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
         <span class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white truncate">
-          {{ summary()?.realAvailableCash | currency:'INR' }}
+          {{ balancesHidden() ? '••••' : (summary()?.realAvailableCash | currency:'INR') }}
         </span>
 
         <!-- Safe to Spend Pill Badge -->
         @if ((summary()?.safeToSpend || 0) >= 0) {
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
           <i class="pi pi-check-circle text-xs"></i>
-          <span>{{ summary()?.safeToSpend | currency:'INR' }} Safe to spend</span>
+          <span>{{ balancesHidden() ? '••••' : (summary()?.safeToSpend | currency:'INR') }} Safe to spend</span>
         </div>
         } @else {
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
           <i class="pi pi-exclamation-triangle text-xs"></i>
-          <span>{{ Math.abs(summary()?.safeToSpend || 0) | currency:'INR' }} Shortfall vs Commitments</span>
+          <span>{{ balancesHidden() ? '••••' : (Math.abs(summary()?.safeToSpend || 0) | currency:'INR') }} Shortfall vs Commitments</span>
         </div>
         }
       </div>
@@ -127,8 +132,8 @@
         <span class="text-[11px] font-semibold text-zinc-400 flex items-center gap-1 truncate">
           <i class="pi pi-wallet text-sky-400 text-xs shrink-0"></i> Net Worth
         </span>
-        <span class="text-sm sm:text-base lg:text-lg font-black text-white truncate" [title]="(summary()?.netWorth | currency:'INR')">
-          {{ summary()?.netWorth | compactInr }}
+        <span class="text-sm sm:text-base lg:text-lg font-black text-white truncate" [attr.title]="balancesHidden() ? null : (summary()?.netWorth | currency:'INR')">
+          {{ balancesHidden() ? '••••' : (summary()?.netWorth | compactInr) }}
         </span>
         <span class="text-[10px] text-zinc-500 truncate">Total assets − debts</span>
       </div>
@@ -188,25 +193,25 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
       <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5 flex flex-col gap-0.5 min-w-0">
         <span class="text-[10px] uppercase font-bold text-zinc-400 truncate">1. Liquid Cash</span>
-        <span class="text-base font-black text-white truncate">{{ summary()?.liquidCash | currency:'INR' }}</span>
+        <span class="text-base font-black text-white truncate">{{ balancesHidden() ? '••••' : (summary()?.liquidCash | currency:'INR') }}</span>
         <span class="text-[10px] text-zinc-500 truncate">Bank & cash accounts</span>
       </div>
 
       <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5 flex flex-col gap-0.5 min-w-0">
         <span class="text-[10px] uppercase font-bold text-rose-400 truncate">2. − Card Debt</span>
-        <span class="text-base font-black text-rose-400 truncate">{{ summary()?.creditCardDebt | currency:'INR' }}</span>
+        <span class="text-base font-black text-rose-400 truncate">{{ balancesHidden() ? '••••' : (summary()?.creditCardDebt | currency:'INR') }}</span>
         <span class="text-[10px] text-zinc-500 truncate">Billed & unbilled</span>
       </div>
 
       <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col gap-0.5 min-w-0">
         <span class="text-[10px] uppercase font-bold text-emerald-400 truncate">3. = Real Available</span>
-        <span class="text-base font-black text-emerald-400 truncate">{{ summary()?.realAvailableCash | currency:'INR' }}</span>
+        <span class="text-base font-black text-emerald-400 truncate">{{ balancesHidden() ? '••••' : (summary()?.realAvailableCash | currency:'INR') }}</span>
         <span class="text-[10px] text-emerald-500/80 truncate">Truly unencumbered</span>
       </div>
 
       <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5 flex flex-col gap-0.5 min-w-0">
         <span class="text-[10px] uppercase font-bold text-amber-400 truncate">4. − Commitments</span>
-        <span class="text-base font-black text-amber-400 truncate">{{ summary()?.upcomingObligationsTotal | currency:'INR' }}</span>
+        <span class="text-base font-black text-amber-400 truncate">{{ balancesHidden() ? '••••' : (summary()?.upcomingObligationsTotal | currency:'INR') }}</span>
         <span class="text-[10px] text-zinc-500 truncate">EMIs, recurring & subs</span>
       </div>
 
@@ -218,7 +223,7 @@
         </span>
         <span class="text-base font-black truncate"
           [ngClass]="(summary()?.safeToSpend || 0) >= 0 ? 'text-sky-300' : 'text-rose-300'">
-          {{ summary()?.safeToSpend | currency:'INR' }}
+          {{ balancesHidden() ? '••••' : (summary()?.safeToSpend | currency:'INR') }}
         </span>
         <span class="text-[10px] text-zinc-400 truncate">Safe discretionary buffer</span>
       </div>
@@ -454,18 +459,18 @@
 <!-- Summary Cards Grid (6 Cards Balanced Row) -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4">
   <div>
-    <app-stat-card label="Net Worth" [value]="(summary()?.netWorth | currency:'INR')!" icon="pi pi-wallet"
+    <app-stat-card label="Net Worth" [value]="balancesHidden() ? '••••' : (summary()?.netWorth | currency:'INR')!" icon="pi pi-wallet"
       variant="info" subtitle="Everything you own minus everything you owe"></app-stat-card>
   </div>
 
   <div>
-    <app-stat-card label="Real Available Cash" [value]="(summary()?.realAvailableCash | currency:'INR')!"
+    <app-stat-card label="Real Available Cash" [value]="balancesHidden() ? '••••' : (summary()?.realAvailableCash | currency:'INR')!"
       icon="pi pi-money-bill" variant="success"
       subtitle="Bank + cash, minus everything owed on your credit cards"></app-stat-card>
   </div>
 
   <div>
-    <app-stat-card label="Reserved for Payment" [value]="(summary()?.reservedForPayment | currency:'INR')!"
+    <app-stat-card label="Reserved for Payment" [value]="balancesHidden() ? '••••' : (summary()?.reservedForPayment | currency:'INR')!"
       icon="pi pi-lock" variant="amber"
       subtitle="Unpaid part of your latest card bills (already deducted from Real Available Cash)"></app-stat-card>
   </div>
@@ -481,7 +486,7 @@
   </div>
 
   <div class="sm:col-span-2 lg:col-span-1 xl:col-span-1">
-    <app-stat-card label="Cash at Start of Month" [value]="((summary()?.broughtForwardAmount || 0) | currency:'INR')!"
+    <app-stat-card label="Cash at Start of Month" [value]="balancesHidden() ? '••••' : ((summary()?.broughtForwardAmount || 0) | currency:'INR')!"
       icon="pi pi-history" variant="amber" subtitle="Bank + cash balance on the 1st of this month">
     </app-stat-card>
   </div>
@@ -500,25 +505,25 @@
   <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 items-stretch">
     <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex flex-col gap-0.5">
       <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Cash you hold</span>
-      <span class="text-lg font-black text-white">{{ summary()?.liquidCash | currency:'INR' }}</span>
+      <span class="text-lg font-black text-white">{{ balancesHidden() ? '••••' : (summary()?.liquidCash | currency:'INR') }}</span>
       <span class="text-[11px] text-[var(--text-muted)]">Bank and cash accounts</span>
     </div>
 
     <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex flex-col gap-0.5">
       <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">− Card debt</span>
-      <span class="text-lg font-black text-rose-300">{{ summary()?.creditCardDebt | currency:'INR' }}</span>
+      <span class="text-lg font-black text-rose-300">{{ balancesHidden() ? '••••' : (summary()?.creditCardDebt | currency:'INR') }}</span>
       <span class="text-[11px] text-[var(--text-muted)]">Billed and unbilled spending on cards</span>
     </div>
 
     <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-0.5">
       <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">= Real available cash</span>
-      <span class="text-lg font-black text-emerald-300">{{ summary()?.realAvailableCash | currency:'INR' }}</span>
+      <span class="text-lg font-black text-emerald-300">{{ balancesHidden() ? '••••' : (summary()?.realAvailableCash | currency:'INR') }}</span>
       <span class="text-[11px] text-[var(--text-muted)]">What is truly yours today</span>
     </div>
 
     <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex flex-col gap-0.5">
       <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">− Coming up</span>
-      <span class="text-lg font-black text-amber-300">{{ summary()?.upcomingObligationsTotal | currency:'INR' }}</span>
+      <span class="text-lg font-black text-amber-300">{{ balancesHidden() ? '••••' : (summary()?.upcomingObligationsTotal | currency:'INR') }}</span>
       <span class="text-[11px] text-[var(--text-muted)]">EMIs, subscriptions, recurring bills and charges (card bills
         excluded: already above)</span>
     </div>
@@ -531,7 +536,7 @@
         [class.text-sky-300]="(summary()?.safeToSpend || 0) >= 0"
         [class.text-rose-300]="(summary()?.safeToSpend || 0) < 0">= Safe to spend</span>
       <span class="text-lg font-black" [class.text-sky-300]="(summary()?.safeToSpend || 0) >= 0"
-        [class.text-rose-300]="(summary()?.safeToSpend || 0) < 0">{{ summary()?.safeToSpend | currency:'INR' }}</span>
+        [class.text-rose-300]="(summary()?.safeToSpend || 0) < 0">{{ balancesHidden() ? '••••' : (summary()?.safeToSpend | currency:'INR') }}</span>
       <span class="text-[11px] text-[var(--text-muted)]">
         @if ((summary()?.safeToSpend || 0) < 0) { Commitments exceed your available cash } @else { What you can spend
           without missing a commitment } </span>
@@ -820,12 +825,12 @@
   @switch (detail()?.kind) {
     @case ('networth') {
       <div class="flex flex-col gap-2 text-sm">
-        <div class="text-3xl font-black text-main mb-1">{{ summary()?.netWorth | currency:'INR' }}</div>
-        <div class="flex justify-between"><span class="text-muted">Liquid cash</span><b>{{ summary()?.liquidCash | currency:'INR' }}</b></div>
-        <div class="flex justify-between"><span class="text-muted">Reserved for card bills</span><b>−{{ summary()?.reservedForPayment | currency:'INR' }}</b></div>
-        <div class="flex justify-between"><span class="text-muted">Credit-card debt</span><b class="text-rose-400">{{ summary()?.creditCardDebt | currency:'INR' }}</b></div>
-        <div class="flex justify-between"><span class="text-muted">Coming up in {{ summary()?.obligationWindowDays }} days</span><b>{{ summary()?.upcomingObligationsTotal | currency:'INR' }}</b></div>
-        <div class="flex justify-between border-t border-white/10 pt-2"><span class="text-muted">Safe to spend</span><b class="text-emerald-400">{{ summary()?.safeToSpend | currency:'INR' }}</b></div>
+        <div class="text-3xl font-black text-main mb-1">{{ balancesHidden() ? '••••' : (summary()?.netWorth | currency:'INR') }}</div>
+        <div class="flex justify-between"><span class="text-muted">Liquid cash</span><b>{{ balancesHidden() ? '••••' : (summary()?.liquidCash | currency:'INR') }}</b></div>
+        <div class="flex justify-between"><span class="text-muted">Reserved for card bills</span><b>−{{ balancesHidden() ? '••••' : (summary()?.reservedForPayment | currency:'INR') }}</b></div>
+        <div class="flex justify-between"><span class="text-muted">Credit-card debt</span><b class="text-rose-400">{{ balancesHidden() ? '••••' : (summary()?.creditCardDebt | currency:'INR') }}</b></div>
+        <div class="flex justify-between"><span class="text-muted">Coming up in {{ summary()?.obligationWindowDays }} days</span><b>{{ balancesHidden() ? '••••' : (summary()?.upcomingObligationsTotal | currency:'INR') }}</b></div>
+        <div class="flex justify-between border-t border-white/10 pt-2"><span class="text-muted">Safe to spend</span><b class="text-emerald-400">{{ balancesHidden() ? '••••' : (summary()?.safeToSpend | currency:'INR') }}</b></div>
         <a routerLink="/app/accounts" class="text-sky-400 text-xs font-bold mt-2">See every account →</a>
       </div>
     }

@@ -390,25 +390,19 @@ export class BulkTransactionAdd {
     }
 
     onRowChange(row: BulkTransactionRow) {
-        this.resolveStringsToObject(row);
-        if (!row.categoryTouched && (!row.transactionCategoryId || row.categoryAuto) && row.description?.trim().length >= 2) {
-            const sug = this.categorySuggestion.suggest(row.description, row.amount ?? 0, row.type, this.categories());
-            if (sug.categoryId) {
-                const cat = this.categories().find(c => c.id === sug.categoryId);
-                if (cat) {
-                    row.transactionCategoryId = cat;
-                    row.categoryAuto = true;
-                }
-            }
-        }
-        this.applyDefaults(row);
-
-        // Auto-detect type if amount is negative
         if (row.amount !== null && row.amount < 0) {
             row.amount = Math.abs(row.amount);
-            // Flip type if it was default
             row.type = row.type === TransactionType.Expense ? TransactionType.Income : TransactionType.Expense;
         }
+
+        this.resolveStringsToObject(row);
+        if (!row.categoryTouched && (!row.transactionCategoryId || row.categoryAuto)) {
+            const suggestion = this.categorySuggestion.suggest(row.description, row.amount ?? 0, row.type, this.categories());
+            const category = this.categories().find(c => c.id === suggestion.categoryId);
+            row.transactionCategoryId = category ?? null;
+            row.categoryAuto = !!category;
+        }
+        this.applyDefaults(row);
 
         // Validation check happens here
         row.status = this.isValid(row) ? 'valid' : 'invalid';

@@ -28,6 +28,7 @@ function routes(overrides = {}) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (overrides[p]) return send(overrides[p](u));
     if (/^Auth\/refresh/.test(p)) return send({ accessToken: m.jwt, userName: 'subhrajit' });
+    if (p === 'Auth/security-status') return send({ hasPasscode: true, twoFactorEnabled: false, securityPromptDismissed: true });
     if (p === 'Transactions/undoable') return send(m.undoable);
     if (p === 'Budgets/dashboard') return send(m.dashboard);
     let x; if ((x = p.match(/^Budgets\/(\d+)\/breakdown/))) return send(m.breakdown(+x[1], +(u.searchParams.get('categoryId') || 0)));

@@ -5,10 +5,17 @@ const assert = require('node:assert/strict');
 const { start } = require('./harness');
 
 let h;
+let hideBalances = false;
 test.before(async () => {
   let paymentRecorded = false;
   let walletBalance = 70;
   h = await start({
+    'user-settings/accounts': () => ({ hideBalances }),
+    'Transactions/category-hints': () => ({
+      history: [{ description: 'food grocery market', type: 1, transactionCategoryId: 1, count: 3 }],
+      rules: [],
+      merchants: []
+    }),
     'AccountCategories': () => [{ id: 8, name: 'Credit Cards', accountType: 1, isLiability: true }],
     'Split/groups/2/full': () => ({
       group: {
@@ -368,6 +375,42 @@ test('Dashboard: Indian grouping, compact tiles with full amount on hover, detai
 
   await h.page.getByText('Net Worth', { exact: true }).first().click();
   await drawer.getByText('Credit-card debt').waitFor();
+});
+
+test('Dashboard: account privacy setting masks balances in both layouts', async () => {
+  hideBalances = true;
+  try {
+    await h.go('/app/dashboard');
+    const reveal = h.page.locator('button:visible').filter({ hasText: /^Show balances$/ });
+    await reveal.waitFor();
+    await h.page.getByText('••••', { exact: true }).first().waitFor();
+    assert.doesNotMatch(await h.page.innerText('body'), /₹3\.12L|₹1,10,000\.00/);
+    await reveal.click();
+    await h.page.getByText('₹3.12L', { exact: true }).waitFor();
+    await h.page.locator('button:visible').filter({ hasText: /^Classic$/ }).click();
+    await h.page.locator('button:visible').filter({ hasText: /^Hide balances$/ }).click();
+    await h.page.getByText('••••', { exact: true }).first().waitFor();
+    assert.doesNotMatch(await h.page.innerText('body'), /₹3,12,000\.00|₹1,10,000\.00/);
+    await h.page.locator('button:visible').filter({ hasText: /^Modern$/ }).click();
+  } finally {
+    hideBalances = false;
+  }
+});
+
+test('Bulk add: card rows refine a parent hint and retain a manual category', async () => {
+  await h.go('/app/bulk-transaction-add');
+  await h.page.locator('button:visible').filter({ hasText: /^Cards$/ }).click();
+  const category = h.page.locator('input[placeholder="Category"]:visible').first();
+  const description = h.page.locator('input[placeholder="Description"]:visible').first();
+
+  await description.fill('food grocery market');
+  assert.match(await category.inputValue(), /Grocery/);
+  await description.fill('unmatched synthetic row');
+  assert.equal(await category.inputValue(), '');
+  await category.fill('Ren');
+  await h.page.getByRole('option', { name: 'Rent', exact: true }).click();
+  await description.fill('food grocery market');
+  assert.equal(await category.inputValue(), 'Rent');
 });
 
 test('Category manager: tree with sub-categories and a sub-category button', async () => {

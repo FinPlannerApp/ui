@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { Auth } from '../../../core/services/auth';
-import { GenericApi } from '../../../core/services/generic-api';
+import { GenericApi, PaginatedResult } from '../../../core/services/generic-api';
 import { NotificationService } from '../../../core/services/notification.service';
 
 export interface CommentItem {
@@ -80,7 +80,7 @@ export interface CommentItem {
         </div>
 
         <div class="text-xs font-bold text-muted uppercase tracking-wider flex items-center gap-1 shrink-0">
-          <i class="pi pi-comments text-emerald-400"></i> {{ totalCommentsCount() }} Discussion {{ totalCommentsCount() === 1 ? 'Comment' : 'Comments' }}
+          <i class="pi pi-comments text-emerald-400"></i> {{ totalCommentsCount() }} {{ nextCursor() ? 'loaded' : '' }} {{ totalCommentsCount() === 1 ? 'comment' : 'comments' }}
         </div>
       </div>
 
@@ -109,9 +109,18 @@ export interface CommentItem {
         @for (comment of comments(); track comment.id) {
           <ng-container *ngTemplateOutlet="commentTemplate; context: { $implicit: comment, isRoot: true }"></ng-container>
         } @empty {
-          <div class="text-center py-6 text-sm text-muted glass-card rounded-2xl">
-            No comments yet. Be the first to start the discussion!
-          </div>
+          @if (!loadingComments() && !commentsError()) {
+            <div class="text-center py-6 text-sm text-muted glass-card rounded-2xl">
+              No comments yet. Be the first to start the discussion!
+            </div>
+          }
+        }
+        @if (commentsError()) {
+          <p role="alert" class="text-sm text-muted">{{ commentsError() }}</p>
+        }
+        @if (nextCursor() || commentsError()) {
+          <p-button [label]="commentsError() ? 'Retry' : 'Load more comments'"
+            [loading]="loadingComments()" (onClick)="loadCommentsFromApi()"></p-button>
         }
       </div>
     </div>
@@ -206,6 +215,9 @@ export class BlogCommentsComponent implements OnInit {
   });
 
   comments = signal<CommentItem[]>([]);
+  nextCursor = signal<string | null>(null);
+  loadingComments = signal(false);
+  commentsError = signal('');
 
   async ngOnInit(): Promise<void> {
     this.loadReactionsFromStorage();
@@ -240,14 +252,28 @@ export class BlogCommentsComponent implements OnInit {
   }
 
   async loadCommentsFromApi(): Promise<void> {
-    if (!this.postSlug) return;
+    if (!this.postSlug || this.loadingComments()) return;
+    const cursor = this.nextCursor();
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    this.loadingComments.set(true);
+    this.commentsError.set('');
     try {
-      const res = await firstValueFrom(this.api.get<CommentItem[]>(`Blog/published/${this.postSlug}/comments`));
-      if (res && Array.isArray(res)) {
-        this.comments.set(res);
+      const result = await firstValueFrom(this.api.get<PaginatedResult<CommentItem>>(
+        `Blog/published/${encodeURIComponent(this.postSlug)}/comments/paged${query}`
+      ));
+      if (!result.isSuccess || !Array.isArray(result.value?.data)) {
+        this.commentsError.set('Could not load comments.');
+        return;
       }
+      this.comments.update(existing => {
+        const ids = new Set(existing.map(comment => String(comment.id)));
+        return [...existing, ...result.value.data.filter(comment => !ids.has(String(comment.id)))];
+      });
+      this.nextCursor.set(result.value.hasMore ? result.value.nextCursor ?? null : null);
     } catch {
-      // Keep initial fallback if offline
+      this.commentsError.set('Could not load comments.');
+    } finally {
+      this.loadingComments.set(false);
     }
   }
 

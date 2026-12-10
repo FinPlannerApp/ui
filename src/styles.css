@@ -25,30 +25,6 @@
 /* Dark mode variant uses PrimeNG's class selector */
 @variant dark (&:where(.my-app-dark, .my-app-dark *));
 
-@theme {
-  --font-family-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-
-  /* Semantic Status & Financial Tokens */
-  --color-status-success-text: #34d399;
-  --color-status-success-bg: rgba(52, 211, 153, 0.1);
-  --color-status-success-border: rgba(52, 211, 153, 0.2);
-
-  --color-status-danger-text: #fb7185;
-  --color-status-danger-bg: rgba(251, 113, 133, 0.1);
-  --color-status-danger-border: rgba(251, 113, 133, 0.2);
-
-  --color-status-warning-text: #fbbf24;
-  --color-status-warning-bg: rgba(251, 191, 36, 0.1);
-  --color-status-warning-border: rgba(251, 191, 36, 0.2);
-
-  --color-status-info-text: #38bdf8;
-  --color-status-info-bg: rgba(56, 189, 248, 0.1);
-  --color-status-info-border: rgba(56, 189, 248, 0.2);
-
-  --color-status-purple-text: #c084fc;
-  --color-status-purple-bg: rgba(192, 132, 252, 0.1);
-}
-
 /* Rich Markdown Typography System */
 .markdown-preview,
 .blog-content {
