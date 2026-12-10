@@ -39,8 +39,7 @@ export const WALLET_TABS: ModuleTab[] = [
 ];
 
 export const INVESTMENT_TABS: ModuleTab[] = [
-  { path: '/app/accounts/investments', label: 'Investment Accounts', icon: 'pi pi-chart-line' },
-  { path: '/app/investments', label: 'Portfolio & SIPs', icon: 'pi pi-chart-bar' },
+  { path: '/app/investments', label: 'Portfolio & Investments', icon: 'pi pi-chart-line' },
   { path: '/app/investments/what-if', label: 'What-ifs', icon: 'pi pi-calculator' }
 ];
 

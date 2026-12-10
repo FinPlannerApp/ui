@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { firstValueFrom } from 'rxjs';
+import * as QRCode from 'qrcode';
 import { GenericApi } from '../../../core/services/generic-api';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeEngine } from '../../../core/services/theme';
@@ -106,6 +107,7 @@ export class Settings implements OnInit {
   newPasscode = signal('');
   totpSecret = signal<string | null>(null);
   totpUri = signal<string | null>(null);
+  totpQrDataUrl = signal<string | null>(null);
   totpVerifyCode = signal('');
   totpDisablePwd = signal('');
 
@@ -171,6 +173,11 @@ export class Settings implements OnInit {
       if (res.isSuccess && res.value) {
         this.totpSecret.set(res.value.secretKey);
         this.totpUri.set(res.value.otpAuthUri);
+        try {
+          this.totpQrDataUrl.set(await QRCode.toDataURL(res.value.otpAuthUri, { width: 180, margin: 1 }));
+        } catch {
+          this.totpQrDataUrl.set(null);
+        }
       }
     } finally {
       this.securityBusy.set(false);
@@ -187,6 +194,7 @@ export class Settings implements OnInit {
         this.notificationService.showSuccess('Authenticator (TOTP) enabled.');
         this.totpSecret.set(null);
         this.totpUri.set(null);
+        this.totpQrDataUrl.set(null);
         this.totpVerifyCode.set('');
         this.stepUp.clearToken();
         await this.loadSecurityStatus();

@@ -107,7 +107,7 @@
           <a [routerLink]="['/app/accounts', h.accountId, 'transactions']" class="no-underline"><p-button label="Ledger"
               icon="pi pi-list" size="small" severity="secondary" [text]="true"></p-button></a>
           <a [routerLink]="['/app/accounts', h.accountId, 'settings']"
-            [state]="{ returnTo: '/app/accounts/investments' }" class="no-underline"><p-button icon="pi pi-cog"
+            [state]="{ returnTo: '/app/investments' }" class="no-underline"><p-button icon="pi pi-cog"
               size="small" severity="secondary" [text]="true"
               pTooltip="Account settings (edit folio / UAN)"></p-button></a>
         </div>
@@ -131,30 +131,36 @@
         </div>
       </dl>
       }
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm pt-2 border-t border-[var(--glass-border)]">
         <div>
-          <div class="text-xs text-[var(--text-muted)]">Invested</div>
-          <div class="font-semibold text-[var(--text-main)]">{{ h.netInvested | currency:'INR':'symbol':'1.0-0' }}</div>
-        </div>
-        <div>
-          <div class="text-xs text-[var(--text-muted)]">Value</div>
-          <div class="font-semibold text-[var(--text-main)]">{{ h.currentValue !== null ? (h.currentValue |
-            currency:'INR':'symbol':'1.0-0') : 'Not valued' }}</div>
-          @if (h.valuedOn) { <div class="text-[11px]" [class.text-amber-600]="h.isStale"
-            [class.text-[var(--text-muted)]]="!h.isStale">as of {{ h.valuedOn | date:'dd MMM yy' }}{{ h.isStale ? ' —
-            stale' : '' }}</div> }
-        </div>
-        <div>
-          <div class="text-xs text-[var(--text-muted)]">Gain / loss</div>
-          @if (h.currentValue !== null) { <div class="font-semibold" [class.text-green-600]="h.gain>=0"
-            [class.text-red-500]="h.gain<0">{{ h.gain>=0 ? '+' : '' }}{{ h.gain | currency:'INR':'symbol':'1.0-0' }}@if
-            (h.gainPercent !== null) { ({{ h.gainPercent }}%) }</div> } @else { <div class="text-[var(--text-muted)]">—
-          </div> }
-        </div>
-        <div>
-          <div class="text-xs text-[var(--text-muted)]">Yearly return</div>
-          <div class="font-semibold text-[var(--text-main)]">{{ h.xirrPercent !== null ? (h.xirrPercent + '%') : '—' }}
+          <div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Updated Value</div>
+          <div class="text-base font-extrabold text-[var(--text-main)]">
+            {{ h.currentValue !== null ? (h.currentValue | currency:'INR':'symbol':'1.0-0') : (h.netInvested | currency:'INR':'symbol':'1.0-0') }}
           </div>
+          @if (h.currentValue === null) {
+            <div class="text-[11px] text-amber-400">Not valued yet · showing cost</div>
+          } @else if (h.valuedOn) {
+            <div class="text-[11px]" [class.text-amber-600]="h.isStale" [class.text-[var(--text-muted)]]="!h.isStale">
+              as of {{ h.valuedOn | date:'dd MMM yy' }}{{ h.isStale ? ' — stale' : '' }}
+            </div>
+          }
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Invested (Cost)</div>
+          <div class="text-base font-semibold text-[var(--text-main)]">{{ h.netInvested | currency:'INR':'symbol':'1.0-0' }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Gain / Loss</div>
+          @if (h.currentValue !== null) {
+            <div class="text-base font-bold" [class.text-green-500]="h.gain>=0" [class.text-red-500]="h.gain<0">
+              {{ h.gain>=0 ? '+' : '' }}{{ h.gain | currency:'INR':'symbol':'1.0-0' }}
+              @if (h.gainPercent !== null) { <span class="text-xs">({{ h.gainPercent }}%)</span> }
+            </div>
+          } @else { <div class="text-[var(--text-muted)]">—</div> }
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Yearly Return</div>
+          <div class="text-base font-semibold text-[var(--text-main)]">{{ h.xirrPercent !== null ? (h.xirrPercent + '%') : '—' }}</div>
         </div>
       </div>
       <div class="pt-1 border-t border-[var(--glass-border)]">

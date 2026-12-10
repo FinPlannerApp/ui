@@ -1,38 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { PaginatorModule } from 'primeng/paginator';
-import { firstValueFrom } from 'rxjs';
-import { GenericApi } from '../../../core/services/generic-api';
 import { sharedPrimeModules } from '../../../shared/prime-imports';
 import { Account } from '../account';
 import { LoanInterestType } from '../../../core/models/account-type.model';
 import { emi, flatRateEmi, loanProgress, payoff, yearsMonths } from '../../../core/utils/debt-math';
 import { Attachments } from '../../../shared/components/attachments/attachments';
 
-interface LoanHistoryItem {
-  id: number;
-  date: string;
-  description: string;
-  totalAmount: number;
-  principalPortion: number;
-  interestPortion: number;
-  payingAccountName?: string | null;
-  source: string;
-}
-interface LoanHistory {
-  items: LoanHistoryItem[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-}
-
-/** Loan ledger header: loan summary, progress, settings shortcut, inline prepayment/foreclosure what-if calculator, and lazy EMI payment history. */
+/** Loan ledger header: loan summary, progress, document attachments, and inline prepayment/foreclosure what-if calculator. */
 @Component({
   selector: 'app-loan-ledger-overview',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PaginatorModule, Attachments, ...sharedPrimeModules],
+  imports: [CommonModule, FormsModule, Attachments, ...sharedPrimeModules],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-4">
@@ -67,9 +46,6 @@ interface LoanHistory {
               (onClick)="showWhatIf.set(!showWhatIf())"
               styleClass="rounded-xl font-bold px-3 py-1.5 text-xs">
             </p-button>
-            <a [routerLink]="['/app/accounts', account().id, 'settings']" [state]="{ returnTo: returnTo() }" class="no-underline">
-              <p-button label="Settings" icon="pi pi-cog" severity="secondary" [outlined]="true" size="small" styleClass="rounded-xl font-bold px-3 py-1.5 text-xs"></p-button>
-            </a>
           </div>
         </div>
 
@@ -190,57 +166,10 @@ interface LoanHistory {
           </div>
         </div>
       }
-
-      <div class="glass-card p-4 sm:p-5 rounded-2xl border border-amber-500/25">
-        <button type="button" (click)="toggleHistory()" [attr.aria-expanded]="historyExpanded()"
-                class="w-full flex items-center justify-between gap-2 bg-transparent border-0 p-0 cursor-pointer text-left">
-          <div class="font-extrabold text-sm sm:text-base text-amber-200 flex items-center gap-2">
-            <i class="pi pi-history"></i>
-            <span>EMI &amp; Linked Bank Payment History</span>
-          </div>
-          <span class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-            @if (!historyExpanded()) { <span>Click to load</span> }
-            <i class="pi" [class.pi-chevron-down]="!historyExpanded()" [class.pi-chevron-up]="historyExpanded()"></i>
-          </span>
-        </button>
-
-        @if (historyExpanded()) {
-          <div class="mt-3 flex flex-col gap-2">
-            @if (historyLoading()) {
-              <p class="text-xs text-[var(--text-muted)] m-0">Loading…</p>
-            } @else if (history(); as h) {
-              @if (!h.items.length) {
-                <p class="text-xs text-[var(--text-muted)] m-0">No loan payments or linked recurring EMI deductions found yet.</p>
-              } @else {
-                @for (item of h.items; track item.id + '-' + item.source) {
-                  <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white/5 border border-white/10 text-xs">
-                    <div class="min-w-0">
-                      <div class="font-bold text-white truncate">{{ item.description }}</div>
-                      <div class="text-[11px] text-[var(--text-muted)]">
-                        {{ item.date | date:'mediumDate' }} · {{ item.source }}
-                        @if (item.payingAccountName) { · from {{ item.payingAccountName }} }
-                        @if (item.principalPortion || item.interestPortion) {
-                          · Principal {{ item.principalPortion | currency:'INR':'symbol':'1.0-0' }} / Interest {{ item.interestPortion | currency:'INR':'symbol':'1.0-0' }}
-                        }
-                      </div>
-                    </div>
-                    <span class="font-extrabold text-sm text-amber-300 shrink-0">{{ item.totalAmount | currency:'INR':'symbol':'1.2-2' }}</span>
-                  </div>
-                }
-                @if (h.totalCount > h.pageSize) {
-                  <p-paginator [rows]="h.pageSize" [first]="(h.page - 1) * h.pageSize" [totalRecords]="h.totalCount"
-                               (onPageChange)="loadHistory(($event.page ?? 0) + 1)" />
-                }
-              }
-            }
-          </div>
-        }
-      </div>
     </div>
   `
 })
 export class LoanLedgerOverview {
-  private api = inject(GenericApi);
   readonly account = input.required<Account>();
   readonly returnTo = input<string>('/app/accounts');
 
@@ -252,39 +181,11 @@ export class LoanLedgerOverview {
   readonly prepayment = signal(50000);
   readonly foreclosurePct = signal(0);
 
-  readonly historyExpanded = signal(false);
-  readonly historyLoading = signal(false);
-  readonly history = signal<LoanHistory | null>(null);
-  private loadedForAccountId: number | null = null;
-
   constructor() {
     effect(() => {
       const a = this.account();
       this.foreclosurePct.set(a.loanDetails?.foreclosureChargePercent ?? 0);
-      if (this.loadedForAccountId !== a.id) {
-        this.history.set(null);
-        this.loadedForAccountId = a.id;
-        if (this.historyExpanded()) void this.loadHistory(1);
-      }
     });
-  }
-
-  toggleHistory(): void {
-    const next = !this.historyExpanded();
-    this.historyExpanded.set(next);
-    if (next && this.history() === null) {
-      void this.loadHistory(1);
-    }
-  }
-
-  async loadHistory(page = 1): Promise<void> {
-    this.historyLoading.set(true);
-    try {
-      const res = await firstValueFrom(this.api.get<LoanHistory>(`Accounts/${this.account().id}/loan-history?page=${page}&pageSize=10`));
-      if (res.isSuccess) this.history.set(res.value);
-    } catch { /* non-critical */ } finally {
-      this.historyLoading.set(false);
-    }
   }
 
   readonly progress = computed(() => {

@@ -194,8 +194,8 @@ export const routes: Routes = [
       },
       {
         path: 'accounts/investments',
-        data: { accountScope: 'investment' },
-        loadComponent: () => import('./features/accounts/accounts-page/accounts-page').then(m => m.AccountsPage)
+        redirectTo: 'investments',
+        pathMatch: 'full'
       },
       {
         path: 'accounts',
