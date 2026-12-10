@@ -114,11 +114,42 @@ export class CategorySuggestionService {
     return bestId;
   }
 
+  private refineToChildIfApplicable(
+    catId: number,
+    descLower: string,
+    categories: { id: number; name: string; isTransferCategory?: boolean; parentCategoryId?: number | null; hasChildren?: boolean }[]
+  ): number {
+    const parent = categories.find(c => c.id === catId);
+    if (!parent?.hasChildren) return catId;
+
+    const words = new Set(descLower.split(/[^a-z0-9]+/).filter(w => w.length >= 2));
+    let bestChildId: number | null = null;
+    let bestScore = 0;
+
+    for (const c of categories) {
+      if (c.isTransferCategory || c.parentCategoryId !== catId) continue;
+      const childLower = c.name.trim().toLowerCase();
+      if (childLower.length < 2) continue;
+
+      let score = 0;
+      if (descLower === childLower) score = 1000 + childLower.length;
+      else if (words.has(childLower)) score = 600 + childLower.length;
+      else if (childLower.length >= 3 && descLower.includes(childLower)) score = 300 + childLower.length;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestChildId = c.id;
+      }
+    }
+
+    return bestChildId ?? catId;
+  }
+
   suggest(
     description: string,
     amount: number,
     type: TransactionType,
-    categories: { id: number; name: string; isTransferCategory?: boolean }[]
+    categories: { id: number; name: string; isTransferCategory?: boolean; parentCategoryId?: number | null; hasChildren?: boolean }[]
   ): CategorySuggestion {
     const desc = (description ?? '').trim();
     if (desc.length < 2) {
@@ -159,38 +190,79 @@ export class CategorySuggestionService {
       }
     }
 
-    // 2. Learned history from user's past transactions
+    // 2. Learned exact history from user's past transactions
     if (!categoryId && data?.history?.length) {
       const exact = data.history.find(h => h.type === type && h.description === descLower && h.transactionCategoryId && validCatIds.has(h.transactionCategoryId));
       if (exact) {
-        categoryId = exact.transactionCategoryId!;
+        categoryId = this.refineToChildIfApplicable(exact.transactionCategoryId!, descLower, categories);
         if (!merchantId && exact.merchantId) merchantId = exact.merchantId;
         source = 'history';
-      } else if (descLower.length >= 3) {
-        const partial = data.history.find(h =>
-          h.type === type &&
-          h.transactionCategoryId &&
-          validCatIds.has(h.transactionCategoryId) &&
-          (h.description.includes(descLower) || descLower.includes(h.description)) &&
-          Math.min(h.description.length, descLower.length) >= 3
-        );
-        if (partial) {
-          categoryId = partial.transactionCategoryId!;
-          if (!merchantId && partial.merchantId) merchantId = partial.merchantId;
-          source = 'history';
-        }
       }
     }
 
-    // 3. Built-in starter keyword fallback matched against user's category names
+    // 3. Direct category name match (strongly prefer child/leaf categories like "Transportation › Auto" over parent "Transportation")
     if (!categoryId && categories.length > 0) {
+      const nonTransfer = categories.filter(c => !c.isTransferCategory);
+      const words = new Set(descLower.split(/[^a-z0-9]+/).filter(w => w.length >= 2));
+      let bestCatId: number | null = null;
+      let bestScore = 0;
+
+      for (const c of nonTransfer) {
+        const catLower = c.name.trim().toLowerCase();
+        if (catLower.length < 2) continue;
+
+        let matchScore = 0;
+        if (descLower === catLower) matchScore = 1000 + catLower.length;
+        else if (words.has(catLower)) matchScore = 600 + catLower.length;
+        else if (catLower.length >= 3 && descLower.includes(catLower)) matchScore = 300 + catLower.length;
+
+        if (matchScore === 0) continue;
+
+        // Prefer child/leaf categories over parent categories that have children
+        if (c.parentCategoryId) matchScore += 200;
+        else if (!c.hasChildren) matchScore += 100;
+
+        if (matchScore > bestScore) {
+          bestScore = matchScore;
+          bestCatId = c.id;
+        }
+      }
+
+      if (bestCatId !== null) {
+        categoryId = bestCatId;
+        source = 'keyword';
+      }
+    }
+
+    // 4. Learned partial history from user's past transactions
+    if (!categoryId && data?.history?.length && descLower.length >= 3) {
+      const partial = data.history.find(h =>
+        h.type === type &&
+        h.transactionCategoryId &&
+        validCatIds.has(h.transactionCategoryId) &&
+        (h.description.includes(descLower) || descLower.includes(h.description)) &&
+        Math.min(h.description.length, descLower.length) >= 3
+      );
+      if (partial) {
+        categoryId = this.refineToChildIfApplicable(partial.transactionCategoryId!, descLower, categories);
+        if (!merchantId && partial.merchantId) merchantId = partial.merchantId;
+        source = 'history';
+      }
+    }
+
+    // 5. Built-in starter keyword fallback matched against user's category names (preferring leaf/child categories)
+    if (!categoryId && categories.length > 0) {
+      const nonTransfer = categories.filter(c => !c.isTransferCategory);
       for (const grp of KEYWORD_GROUPS) {
         if (grp.type !== undefined && grp.type !== type) continue;
         if (!grp.keywords.some(kw => descLower.includes(kw))) continue;
-        const matchedCat = categories.find(c =>
-          !c.isTransferCategory &&
+        const candidates = nonTransfer.filter(c =>
           grp.categoryNames.some(cn => c.name.toLowerCase().includes(cn))
         );
+        const matchedCat =
+          candidates.find(c => c.parentCategoryId != null) ??
+          candidates.find(c => !c.hasChildren) ??
+          candidates[0];
         if (matchedCat) {
           categoryId = matchedCat.id;
           source = 'keyword';
