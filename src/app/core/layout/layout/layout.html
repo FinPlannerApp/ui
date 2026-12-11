@@ -49,6 +49,9 @@
                 <span>Session expires in {{ authService.sessionExpiresIn() }}</span>
               </div>
             </div>
+            @if (lifeOs) {
+              <a href="/apps" class="text-sm font-medium">My apps</a>
+            }
             <p-button label="My reports" icon="pi pi-list" severity="secondary" size="small" [text]="true" routerLink="/app/my-reports" (onClick)="op.hide()"></p-button>
             <p-button label="Report a problem" icon="pi pi-flag" severity="secondary" size="small" [outlined]="true"
               (onClick)="op.hide(); feedback.open()"></p-button>
@@ -109,5 +112,7 @@
 </button>
 <app-quick-add />
 <app-whats-new />
-<app-security-setup-prompt />
+@if (!lifeOs) {
+  <app-security-setup-prompt />
+}
 

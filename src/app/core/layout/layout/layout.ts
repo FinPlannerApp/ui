@@ -27,6 +27,7 @@ import { sharedPrimeModules } from '../../../shared/prime-imports';
 })
 
 export class Layout {
+  readonly lifeOs = environment.lifeOs;
   public authService = inject(Auth);
   public quickAdd = inject(QuickAddService);
   public feedback = inject(QuickFeedbackService);

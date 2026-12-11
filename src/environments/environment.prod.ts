@@ -1,4 +1,5 @@
 export const environment = {
+  lifeOs: false,
   production: true,
   apiBaseUrl: 'https://finplanner-api-6osw.onrender.com/api',
   appVersion: '7.20.0',

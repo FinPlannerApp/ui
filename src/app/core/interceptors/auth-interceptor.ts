@@ -2,6 +2,7 @@ import { HttpInterceptorFn, HttpErrorResponse, HttpRequest, HttpHandlerFn } from
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError, finalize, map, shareReplay, Observable } from 'rxjs';
 import { Auth } from '../services/auth';
+import { environment } from '../../../environments/environment';
 
 /** Endpoints whose 401 must NOT trigger a token refresh (they are part of signing in/out themselves). */
 const AUTH_ENDPOINTS = /\/auth\/(login|refresh|logout|register|verify-registration|forgot-password|verify-otp|reset-password|check-email|check-username)/i;
@@ -15,6 +16,17 @@ let refreshInFlight$: Observable<string> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(Auth);
+  if (environment.lifeOs) {
+    if (!req.url.startsWith('/finance/')) return next(req);
+    return next(req.clone({ setHeaders: { 'X-LifeOS-Request': '1' } })).pipe(
+      catchError(error => {
+        if (error instanceof HttpErrorResponse && error.status === 401 && authService.isLoggedIn()) {
+          authService.logout('Session expired', false);
+        }
+        return throwError(() => error);
+      })
+    );
+  }
   const accessToken = authService.accessToken();
 
   if (accessToken) {

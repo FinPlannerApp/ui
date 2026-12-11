@@ -76,6 +76,19 @@
               ],
               "serviceWorker": "ngsw-config.json"
             },
+            "lifeos": {
+              "baseHref": "/finance/",
+              "outputPath": "dist/lifeos-finance",
+              "optimization": false,
+              "extractLicenses": false,
+              "namedChunks": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.lifeos.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

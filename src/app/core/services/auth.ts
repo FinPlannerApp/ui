@@ -128,7 +128,7 @@ export class Auth {
 
   public currentUser = computed(() => this._currentUserDetails()?.name ?? null);
   public currentUserEmail = computed(() => this._currentUserDetails()?.email ?? null);
-  public isLoggedIn = computed(() => !!this._accessToken());
+  public isLoggedIn = computed(() => environment.lifeOs ? !!this._currentUserDetails() : !!this._accessToken());
   public isAdmin = computed(() => this._currentUserDetails()?.roles?.includes('Admin') ?? false);
 
   // Session Expiry Timer
@@ -156,8 +156,7 @@ export class Auth {
   }
 
   private buildUrl(...segments: string[]): string {
-    const fullPath = [this.apiBaseUrl, ...segments]
-      .map(segment => segment.replace(/^\/+|\/+$/g, ''))
+    const fullPath = [this.apiBaseUrl.replace(/\/+$/g, ''), ...segments.map(segment => segment.replace(/^\/+|\/+$/g, ''))]
       .join('/');
     return fullPath;
   }
@@ -254,6 +253,15 @@ export class Auth {
    */
   public restoreSession(): Observable<boolean> {
     if (!this.isBrowser) return of(false);
+    if (environment.lifeOs) {
+      return this.http.get<UserDetails>('/finance/sso/session').pipe(
+        map(user => {
+          this._currentUserDetails.set(user);
+          return true;
+        }),
+        catchError(() => of(false))
+      );
+    }
 
     return this.refreshToken(false).pipe(
       catchError(() => of(false))
@@ -381,6 +389,22 @@ export class Auth {
   logout(reason?: string, callServer: boolean = true): void {
     if (this.isLoggingOut) return; // Debounce
     this.isLoggingOut = true;
+
+    if (environment.lifeOs) {
+      if (!callServer) {
+        this.clearTokens();
+        window.location.assign('/finance/sso/login?returnUrl=%2Ffinance%2Fapp%2Fdashboard');
+        return;
+      }
+      this.http.post<{ redirectUrl?: string }>('/finance/sso/logout', {}).subscribe({
+        next: res => {
+          this.clearTokens();
+          window.location.assign(res?.redirectUrl || '/finance/sso/login?returnUrl=%2Ffinance%2Fapp%2Fdashboard');
+        },
+        error: () => { this.isLoggingOut = false; }
+      });
+      return;
+    }
 
     // Call backend to clear cookie and revoke session (skipped when the server already ended it)
     if (callServer) {

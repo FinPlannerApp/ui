@@ -139,7 +139,10 @@ export class PwaUpdateService {
     if (this.isNotificationShown) return;
 
     try {
-      const response = await fetch(`/index.html?ngsw-bypass=true&t=${Date.now()}`, {
+      const index = new URL('index.html', document.baseURI);
+      index.searchParams.set('ngsw-bypass', 'true');
+      index.searchParams.set('t', Date.now().toString());
+      const response = await fetch(index, {
         cache: 'no-store',
         headers: { 'Cache-Control': 'no-cache' }
       });

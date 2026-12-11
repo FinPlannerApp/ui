@@ -42,11 +42,12 @@ export class GenericApi {
    * Builds a safe, clean URL by joining segments.
    */
   private buildUrl(...segments: (string | undefined)[]): string {
-    const fullPath = [this.apiBaseUrl, ...segments]
-      .filter(s => !!s) // Remove undefined/null segments
-      .map(segment => segment!.replace(/^\/+|\/+$/g, '')) // Remove leading/trailing slashes
-      .join('/');
-    return fullPath;
+    const base = this.apiBaseUrl.replace(/\/+$/g, '');
+    const rest = segments
+      .filter((s): s is string => !!s)
+      .map(segment => segment.replace(/^\/+|\/+$/g, ''))
+      .filter(Boolean);
+    return [base, ...rest].join('/');
   }
 
   /**

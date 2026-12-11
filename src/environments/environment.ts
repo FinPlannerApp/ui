@@ -1,4 +1,5 @@
 export const environment = {
+  lifeOs: false,
   production: false,
   apiBaseUrl: 'http://localhost:5018/api',
   appVersion: '7.20.0',
