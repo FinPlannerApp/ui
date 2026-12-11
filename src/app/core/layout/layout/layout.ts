@@ -134,7 +134,6 @@ export class Layout {
 
   logout(): void {
     this.authService.logout();
-    this.router.navigate(['/login']);
   }
 
   async checkForUpdates(): Promise<void> {
