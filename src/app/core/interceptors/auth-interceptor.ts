@@ -17,10 +17,11 @@ let refreshInFlight$: Observable<string> | null = null;
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(Auth);
   if (environment.lifeOs) {
-    if (!req.url.startsWith('/finance/')) return next(req);
-    return next(req.clone({ setHeaders: { 'X-LifeOS-Request': '1' } })).pipe(
+    const apiPrefix = environment.apiBaseUrl.replace(/\/+$/, '') + '/';
+    if (!req.url.startsWith(apiPrefix) && !req.url.startsWith('/api/') && !req.url.startsWith('/finance/')) return next(req);
+    return next(req.clone({ withCredentials: true, setHeaders: { 'X-LifeOS-Request': '1' } })).pipe(
       catchError(error => {
-        if (error instanceof HttpErrorResponse && error.status === 401 && authService.isLoggedIn()) {
+        if (error instanceof HttpErrorResponse && error.status === 401 && !req.url.includes('/sso/') && authService.isLoggedIn()) {
           authService.logout('Session expired', false);
         }
         return throwError(() => error);

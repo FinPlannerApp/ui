@@ -254,7 +254,7 @@ export class Auth {
   public restoreSession(): Observable<boolean> {
     if (!this.isBrowser) return of(false);
     if (environment.lifeOs) {
-      return this.http.get<UserDetails>('/finance/sso/session').pipe(
+      return this.http.get<UserDetails>(environment.ssoSessionPath, { withCredentials: true }).pipe(
         map(user => {
           this._currentUserDetails.set(user);
           return true;
@@ -391,15 +391,16 @@ export class Auth {
     this.isLoggingOut = true;
 
     if (environment.lifeOs) {
+      const loginRedirect = `${environment.ssoLoginPath}?` + new URLSearchParams({ returnUrl: environment.defaultReturnUrl });
       if (!callServer) {
         this.clearTokens();
-        window.location.assign('/finance/sso/login?returnUrl=%2Ffinance%2Fapp%2Fdashboard');
+        window.location.assign(loginRedirect);
         return;
       }
-      this.http.post<{ redirectUrl?: string }>('/finance/sso/logout', {}).subscribe({
+      this.http.post<{ redirectUrl?: string }>(environment.ssoLogoutPath, {}, { withCredentials: true }).subscribe({
         next: res => {
           this.clearTokens();
-          window.location.assign(res?.redirectUrl || '/finance/sso/login?returnUrl=%2Ffinance%2Fapp%2Fdashboard');
+          window.location.assign(res?.redirectUrl || loginRedirect);
         },
         error: () => { this.isLoggingOut = false; }
       });
